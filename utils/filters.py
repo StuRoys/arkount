@@ -102,19 +102,12 @@ def apply_filters(df, show_info_callback=None):
     total_companies = df['Company'].nunique()
     filtered_companies = filtered_df['Company'].nunique()
     
-    # Total entries (company-year combinations)
-    total_entries = len(df)
-    filtered_entries = len(filtered_df)
-    
-    total_revenue = df['Revenue'].sum() / 1_000_000
-    filtered_revenue = filtered_df['Revenue'].sum() / 1_000_000
-    total_employees = df['Employees'].sum()
-    filtered_employees = filtered_df['Employees'].sum()
+    # Calculate employees sum per unique company (since companies appear multiple times)
+    total_employees = df.groupby('Company')['Employees'].first().sum()
+    filtered_employees = filtered_df.groupby('Company')['Employees'].first().sum()
     
     st.sidebar.subheader('Filter Summary')
     st.sidebar.text(f"Companies: {filtered_companies} / {total_companies} ({(filtered_companies/total_companies*100):.1f}%)")
-    st.sidebar.text(f"Entries: {filtered_entries} / {total_entries} ({(filtered_entries/total_entries*100):.1f}%)")
-    st.sidebar.text(f"Revenue: {filtered_revenue:.1f} / {total_revenue:.1f} MNOK ({(filtered_revenue/total_revenue*100):.1f}%)")
     st.sidebar.text(f"Employees: {filtered_employees:.0f} / {total_employees:.0f} ({(filtered_employees/total_employees*100):.1f}%)")
     st.sidebar.text(f"Avg Employees: {filtered_df['Employees'].mean():,.1f}")
     
