@@ -5,44 +5,68 @@ import streamlit as st
 import pandas as pd
 
 def create_visualization(metrics, df):
-   # Metric selector (single dropdown, profit margin first)
+   # Create metric name mappings
+   metric_display_to_data = {
+       'Profit margin %': 'Profit Margin (%)',
+       'Profit/employee': 'Profit/Employee (NOK)',
+       'Profit total': 'Profit',
+       'Revenue/employee': 'Revenue/Employee (NOK)',
+       'Revenue total': 'Revenue',
+       'Cost/employee': 'Cost/Employee (NOK)',
+       'Cost total': 'Cost',
+       'Employees': 'Employees'
+   }
+   
+   # Display options with new naming
    metric_options = [
-       'Profit Margin (%)',
-       'Profit', 
-       'Profit/Employee (NOK)',
-       'Revenue',
-       'Revenue/Employee (NOK)',
-       'Cost',
-       'Cost/Employee (NOK)',
+       'Profit margin %',
+       'Profit/employee', 
+       'Profit total',
+       'Revenue/employee',
+       'Revenue total',
+       'Cost/employee',
+       'Cost total',
        'Employees'
    ]
    
-   metric = st.selectbox('Select Metric:', metric_options)
-
-   # Year selector
-   available_years = sorted(df['Revenue year'].unique().tolist())
-   if len(available_years) > 1:
-       year_options = [str(year) for year in available_years] + ['Average', 'Combined']
-       year_selection = st.radio('Select Year View:', year_options, horizontal=True)
-   else:
-       year_selection = str(available_years[0])
+   # Side-by-side layout for selectors
+   col1, col2 = st.columns(2)
    
-   # Company limit slider
-   num_companies = st.slider('Number of companies to display:', min_value=5, max_value=1000, value=10)
+   with col1:
+       display_metric = st.selectbox('Select Metric:', metric_options)
+   
+   with col2:
+       # Year selector with 2024 first
+       available_years = sorted(df['Revenue year'].unique().tolist(), reverse=True)  # Descending order
+       if len(available_years) > 1:
+           year_options = [str(year) for year in available_years] + ['Average', 'Combined']
+           year_selection = st.radio('Select Year View:', year_options, horizontal=True)
+       else:
+           year_selection = str(available_years[0])
+   
+   # Get actual metric name for data operations
+   metric = metric_display_to_data[display_metric]
+   
+   # Company limit slider with min=1 and dynamic max
+   total_companies = df['Company'].nunique()
+   num_companies = st.slider('Number of companies to display:', min_value=1, max_value=total_companies, value=min(10, total_companies))
 
    # Calculate weighted averages for each company
    def calculate_weighted_average(company_data, metric):
        """Calculate weighted average based on metric type"""
-       if metric in ['Profit Margin (%)']:
+       if metric in ['Profit Margin (%)', 'Profit margin %']:
            # For ratios: calculate total profit / total revenue
            total_profit = company_data['Profit'].sum()
            total_revenue = company_data['Revenue'].sum()
            if total_revenue > 0:
                return (total_profit / total_revenue) * 100
            return 0
-       elif metric.endswith('/Employee (NOK)'):
+       elif metric.endswith('/Employee (NOK)') or metric.endswith('/employee'):
            # For per-employee metrics: total metric / total employees
-           base_metric = metric.replace('/Employee (NOK)', '')
+           if metric.endswith('/Employee (NOK)'):
+               base_metric = metric.replace('/Employee (NOK)', '')
+           else:
+               base_metric = metric.replace('/employee', '').capitalize()
            total_metric = company_data[base_metric].sum()
            total_employees = company_data['Employees'].sum()
            if total_employees > 0:
@@ -159,7 +183,7 @@ def create_visualization(metrics, df):
        fig.add_trace(go.Bar(
            x=df_viz['Company'],
            y=metrics_viz[metric],
-           name=metric,
+           name=display_metric,
            text=metrics_viz[metric].round(2),
            textposition='auto',
            marker_color=year_color
@@ -168,18 +192,18 @@ def create_visualization(metrics, df):
    # Update layout based on year selection
    if year_selection == 'Average':
        fig.update_layout(
-           title=f'Top {num_companies} Companies: {metric} (Weighted Average)',
+           title=f'Top {num_companies} Companies: {display_metric} (Weighted Average)',
            xaxis_title='Company', 
-           yaxis_title=metric,
+           yaxis_title=display_metric,
            height=600,
            showlegend=False,
            xaxis_tickangle=45
        )
    elif year_selection == 'Combined':
        fig.update_layout(
-           title=f'Top {num_companies} Companies: {metric} (Sorted by Weighted Average)',
+           title=f'Top {num_companies} Companies: {display_metric} (Sorted by Weighted Average)',
            xaxis_title='Company', 
-           yaxis_title=metric,
+           yaxis_title=display_metric,
            height=600,
            showlegend=True,
            xaxis_tickangle=45,
@@ -187,9 +211,9 @@ def create_visualization(metrics, df):
        )
    else:
        fig.update_layout(
-           title=f'Top {num_companies} Companies: {metric} ({year_selection})',
+           title=f'Top {num_companies} Companies: {display_metric} ({year_selection})',
            xaxis_title='Company', 
-           yaxis_title=metric,
+           yaxis_title=display_metric,
            height=600,
            showlegend=False,
            xaxis_tickangle=45
@@ -197,7 +221,7 @@ def create_visualization(metrics, df):
 
    st.plotly_chart(fig, use_container_width=True)
 
-   st.subheader(f'Trend Analysis - {metric}')
+   st.subheader(f'Trend Analysis - {display_metric}')
    col1, col2 = st.columns(2)
 
    with col1:
