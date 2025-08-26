@@ -47,6 +47,185 @@ def create_visualization(metrics, df):
   # Get actual metric name for data operations
   metric = metric_display_to_data[display_metric]
   
+  # Calculate overall metrics for ALL companies, not just displayed ones
+  available_years = sorted(df['Revenue year'].unique().tolist())
+  
+  with st.container(border=True):
+          if year_selection == 'Combined' and len(available_years) >= 2:
+              # Year-over-year analysis
+              col1, col2 = st.columns(2)
+              
+              # Calculate overall averages and medians for each year
+              year_averages = {}
+              year_medians = {}
+              
+              for year in available_years:
+                  year_data = df[df['Revenue year'] == year]
+                  year_metrics = metrics[df['Revenue year'] == year]
+                  
+                  if metric in ['Revenue', 'Cost', 'Profit']:
+                      # Employee-weighted average for monetary values
+                      weights = year_data['Employees']
+                      total_weight = weights.sum()
+                      if total_weight > 0:
+                          year_averages[year] = (year_data[metric] * weights).sum() / total_weight
+                      else:
+                          year_averages[year] = year_data[metric].mean()
+                  else:
+                      # Weighted average for profit margin (total profit / total revenue)
+                      if metric == 'Profit Margin (%)':
+                          total_profit = year_data['Profit'].sum()
+                          total_revenue = year_data['Revenue'].sum()
+                          if total_revenue > 0:
+                              year_averages[year] = (total_profit / total_revenue) * 100
+                          else:
+                              year_averages[year] = year_metrics[metric].mean()
+                      else:
+                          # Simple average for other ratios and percentages
+                          year_averages[year] = year_metrics[metric].mean()
+                  
+                  # Calculate median for each year
+                  year_medians[year] = year_metrics[metric].median()
+              
+              # Calculate year-over-year changes
+              latest_year = max(available_years)
+              previous_year = max([y for y in available_years if y < latest_year])
+              
+              latest_avg = year_averages[latest_year]
+              previous_avg = year_averages[previous_year]
+              latest_median = year_medians[latest_year]
+              previous_median = year_medians[previous_year]
+              
+              # Calculate YoY change for average
+              if display_metric == 'Profit margin %':
+                  # For profit margin, show percentage difference
+                  avg_yoy_change = latest_avg - previous_avg
+                  avg_yoy_delta = f"{avg_yoy_change:+.2f}%"
+              else:
+                  # Percentage change for other metrics
+                  if previous_avg != 0:
+                      avg_yoy_change = ((latest_avg - previous_avg) / previous_avg) * 100
+                      avg_yoy_delta = f"{avg_yoy_change:+.2f}%"
+                  else:
+                      avg_yoy_delta = "N/A"
+              
+              # Calculate YoY change for median
+              if display_metric == 'Profit margin %':
+                  # For profit margin, show percentage difference
+                  median_yoy_change = latest_median - previous_median
+                  median_yoy_delta = f"{median_yoy_change:+.2f}%"
+              else:
+                  # Percentage change for other metrics
+                  if previous_median != 0:
+                      median_yoy_change = ((latest_median - previous_median) / previous_median) * 100
+                      median_yoy_delta = f"{median_yoy_change:+.2f}%"
+                  else:
+                      median_yoy_delta = "N/A"
+              
+              with col1:
+                  st.metric(
+                      f"{display_metric} Average YoY",
+                      avg_yoy_delta,
+                      f"{previous_year}→{latest_year}"
+                  )
+              
+              with col2:
+                  st.metric(
+                      f"{display_metric} Median YoY",
+                      median_yoy_delta,
+                      f"{previous_year}→{latest_year}"
+                  )
+                  
+          elif year_selection == 'Average':
+              # Weighted average across all years
+              col1, col2 = st.columns(2)
+              
+              if metric in ['Revenue', 'Cost', 'Profit']:
+                  # Employee-weighted average
+                  weights = df['Employees']
+                  total_weight = weights.sum()
+                  if total_weight > 0:
+                      overall_avg = (df[metric] * weights).sum() / total_weight
+                  else:
+                      overall_avg = df[metric].mean()
+              else:
+                  # Weighted average for profit margin (total profit / total revenue)
+                  if metric == 'Profit Margin (%)':
+                      total_profit = df['Profit'].sum()
+                      total_revenue = df['Revenue'].sum()
+                      if total_revenue > 0:
+                          overall_avg = (total_profit / total_revenue) * 100
+                      else:
+                          overall_avg = metrics[metric].mean()
+                  else:
+                      # Simple average for other ratios
+                      overall_avg = metrics[metric].mean()
+              
+              # Calculate median across all data
+              if metric == 'Profit Margin (%)':
+                  overall_median = metrics[metric].median()
+              else:
+                  overall_median = metrics[metric].median()
+              
+              with col1:
+                  st.metric(
+                      f"{display_metric} Average",
+                      f"{overall_avg:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
+                      f"{min(available_years)}-{max(available_years)}"
+                  )
+              
+              with col2:
+                  st.metric(
+                      f"{display_metric} Median",
+                      f"{overall_median:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
+                      f"Middle value"
+                  )
+                  
+          else:
+              # Single year analysis
+              col1, col2 = st.columns(2)
+              
+              selected_year = int(year_selection)
+              year_data = df[df['Revenue year'] == selected_year]
+              year_metrics = metrics[df['Revenue year'] == selected_year]
+              
+              if metric in ['Revenue', 'Cost', 'Profit']:
+                  # Employee-weighted average
+                  weights = year_data['Employees']
+                  total_weight = weights.sum()
+                  if total_weight > 0:
+                      year_avg = (year_data[metric] * weights).sum() / total_weight
+                  else:
+                      year_avg = year_data[metric].mean()
+              else:
+                  # Weighted average for profit margin (total profit / total revenue)
+                  if metric == 'Profit Margin (%)':
+                      total_profit = year_data['Profit'].sum()
+                      total_revenue = year_data['Revenue'].sum()
+                      if total_revenue > 0:
+                          year_avg = (total_profit / total_revenue) * 100
+                      else:
+                          year_avg = year_metrics[metric].mean()
+                  else:
+                      # Simple average for other ratios
+                      year_avg = year_metrics[metric].mean()
+              
+              year_median = year_metrics[metric].median()
+              
+              with col1:
+                  st.metric(
+                      f"{display_metric} Average",
+                      f"{year_avg:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
+                      f"{selected_year}"
+                  )
+              
+              with col2:
+                  st.metric(
+                      f"{display_metric} Median",
+                      f"{year_median:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
+                      f"{selected_year}"
+                  )
+  
   # Company limit slider with min=1 and dynamic max
   total_companies = df['Company'].nunique()
   num_companies = st.slider('Number of companies to display:', min_value=1, max_value=total_companies, value=min(10, total_companies))
@@ -164,12 +343,14 @@ def create_visualization(metrics, df):
                   avg_revenue = company_data['Revenue'].mean()
                   avg_cost = company_data['Cost'].mean() 
                   avg_profit = company_data['Profit'].mean()
-                  company_metrics = metrics[metrics.index.isin(company_data.index)]
-                  avg_profit_margin = company_metrics['Profit Margin (%)'].mean()
+                  # Weighted average for profit margin (even in fallback)
+                  total_profit = company_data['Profit'].sum()
+                  total_revenue = company_data['Revenue'].sum()
+                  avg_profit_margin = (total_profit / total_revenue * 100) if total_revenue != 0 else 0
                   avg_employees = company_data['Employees'].mean()
-                  avg_rev_per_emp = company_metrics['Revenue/Employee (NOK)'].mean()
-                  avg_profit_per_emp = company_metrics['Profit/Employee (NOK)'].mean()
-                  avg_cost_per_emp = company_metrics['Cost/Employee (NOK)'].mean()
+                  avg_rev_per_emp = avg_revenue / avg_employees if avg_employees != 0 else 0
+                  avg_profit_per_emp = avg_profit / avg_employees if avg_employees != 0 else 0
+                  avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
               
               avg_hover_data.append([
                   avg_revenue,  # Revenue
@@ -267,6 +448,12 @@ def create_visualization(metrics, df):
                       company_year_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
                   ])
           
+          # Format text for year bars
+          if display_metric == 'Profit margin %':
+              year_text = [f"{v:.2f}%" for v in year_metrics[metric]]
+          else:
+              year_text = [f"{v:.2f}" for v in year_metrics[metric]]
+          
           # Create hover template
           unit = '%' if display_metric == 'Profit margin %' else ''
           hover_template = f"""
@@ -291,8 +478,8 @@ def create_visualization(metrics, df):
               x=year_data['Company'],
               y=year_metrics[metric],
               name=f'{year}',
-              text='',  # No text on bars
-              textposition='none',
+              text=year_text,
+              textposition='auto',
               hovertemplate=hover_template,
               customdata=hover_data,
               marker_color=colors.get(str(year), '#6c757d')
@@ -322,12 +509,14 @@ def create_visualization(metrics, df):
                   avg_revenue = company_data['Revenue'].mean()
                   avg_cost = company_data['Cost'].mean() 
                   avg_profit = company_data['Profit'].mean()
-                  company_metrics = metrics[metrics.index.isin(company_data.index)]
-                  avg_profit_margin = company_metrics['Profit Margin (%)'].mean()
+                  # Weighted average for profit margin (even in fallback)
+                  total_profit = company_data['Profit'].sum()
+                  total_revenue = company_data['Revenue'].sum()
+                  avg_profit_margin = (total_profit / total_revenue * 100) if total_revenue != 0 else 0
                   avg_employees = company_data['Employees'].mean()
-                  avg_rev_per_emp = company_metrics['Revenue/Employee (NOK)'].mean()
-                  avg_profit_per_emp = company_metrics['Profit/Employee (NOK)'].mean()
-                  avg_cost_per_emp = company_metrics['Cost/Employee (NOK)'].mean()
+                  avg_rev_per_emp = avg_revenue / avg_employees if avg_employees != 0 else 0
+                  avg_profit_per_emp = avg_profit / avg_employees if avg_employees != 0 else 0
+                  avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
               
               avg_hover_data.append([
                   avg_revenue,  # Revenue
@@ -459,162 +648,3 @@ def create_visualization(metrics, df):
       )
 
   st.plotly_chart(fig, use_container_width=True)
-
-  st.subheader(f'Trend Analysis - {display_metric}')
-  
-  # Calculate overall metrics for ALL companies, not just displayed ones
-  available_years = sorted(df['Revenue year'].unique().tolist())
-  
-  if year_selection == 'Combined' and len(available_years) >= 2:
-      # Year-over-year analysis
-      col1, col2 = st.columns(2)
-      
-      # Calculate overall averages for each year (employee-weighted where applicable)
-      year_averages = {}
-      total_companies = {}
-      
-      for year in available_years:
-          year_data = df[df['Revenue year'] == year]
-          year_metrics = metrics[df['Revenue year'] == year]
-          
-          if metric in ['Revenue', 'Cost', 'Profit']:
-              # Employee-weighted average for monetary values
-              weights = year_data['Employees']
-              total_weight = weights.sum()
-              if total_weight > 0:
-                  year_averages[year] = (year_data[metric] * weights).sum() / total_weight
-              else:
-                  year_averages[year] = year_data[metric].mean()
-          else:
-              # Simple average for ratios and percentages
-              year_averages[year] = year_metrics[metric].mean()
-          
-          total_companies[year] = len(year_data)
-      
-      # Calculate year-over-year change
-      latest_year = max(available_years)
-      previous_year = max([y for y in available_years if y < latest_year])
-      
-      latest_avg = year_averages[latest_year]
-      previous_avg = year_averages[previous_year]
-      
-      if display_metric == 'Profit margin %':
-          # Percentage points for profit margin
-          yoy_change = latest_avg - previous_avg
-          yoy_delta = f"{yoy_change:+.1f}pp"
-      else:
-          # Percentage change for other metrics
-          if previous_avg != 0:
-              yoy_change = ((latest_avg - previous_avg) / previous_avg) * 100
-              yoy_delta = f"{yoy_change:+.1f}%"
-          else:
-              yoy_delta = "N/A"
-      
-      # Trend indicator
-      if abs(yoy_change) < 0.1:
-          trend_icon = "→"
-      elif yoy_change > 0:
-          trend_icon = "↑"
-      else:
-          trend_icon = "↓"
-      
-      with col1:
-          st.metric(
-              f"{latest_year} Industry Average",
-              f"{latest_avg:,.1f}{'%' if display_metric == 'Profit margin %' else ''}",
-              f"Companies: {total_companies[latest_year]}"
-          )
-      
-      with col2:
-          st.metric(
-              f"YoY Change ({previous_year}→{latest_year})",
-              f"{trend_icon} {yoy_delta}",
-              f"Previous: {previous_avg:.1f}{'%' if display_metric == 'Profit margin %' else ''}"
-          )
-          
-  elif year_selection == 'Average':
-      # Weighted average across all years
-      col1, col2 = st.columns(2)
-      
-      if metric in ['Revenue', 'Cost', 'Profit']:
-          # Employee-weighted average
-          weights = df['Employees']
-          total_weight = weights.sum()
-          if total_weight > 0:
-              overall_avg = (df[metric] * weights).sum() / total_weight
-          else:
-              overall_avg = df[metric].mean()
-      else:
-          # Simple average for ratios
-          overall_avg = metrics[metric].mean()
-      
-      # Calculate range across years
-      year_averages = []
-      for year in available_years:
-          year_data = df[df['Revenue year'] == year]
-          year_metrics = metrics[df['Revenue year'] == year]
-          
-          if metric in ['Revenue', 'Cost', 'Profit']:
-              weights = year_data['Employees']
-              total_weight = weights.sum()
-              if total_weight > 0:
-                  year_avg = (year_data[metric] * weights).sum() / total_weight
-              else:
-                  year_avg = year_data[metric].mean()
-          else:
-              year_avg = year_metrics[metric].mean()
-          
-          year_averages.append(year_avg)
-      
-      min_year_avg = min(year_averages)
-      max_year_avg = max(year_averages)
-      
-      with col1:
-          st.metric(
-              "Overall Average",
-              f"{overall_avg:,.1f}{'%' if display_metric == 'Profit margin %' else ''}",
-              f"All companies: {len(df)}"
-          )
-      
-      with col2:
-          st.metric(
-              "Year Range",
-              f"{min_year_avg:.1f} - {max_year_avg:.1f}{'%' if display_metric == 'Profit margin %' else ''}",
-              f"Across {len(available_years)} years"
-          )
-          
-  else:
-      # Single year analysis
-      col1, col2 = st.columns(2)
-      
-      selected_year = int(year_selection)
-      year_data = df[df['Revenue year'] == selected_year]
-      year_metrics = metrics[df['Revenue year'] == selected_year]
-      
-      if metric in ['Revenue', 'Cost', 'Profit']:
-          # Employee-weighted average
-          weights = year_data['Employees']
-          total_weight = weights.sum()
-          if total_weight > 0:
-              year_avg = (year_data[metric] * weights).sum() / total_weight
-          else:
-              year_avg = year_data[metric].mean()
-      else:
-          # Simple average for ratios
-          year_avg = year_metrics[metric].mean()
-      
-      year_median = year_metrics[metric].median()
-      
-      with col1:
-          st.metric(
-              f"{selected_year} Industry Average",
-              f"{year_avg:,.1f}{'%' if display_metric == 'Profit margin %' else ''}",
-              f"Companies: {len(year_data)}"
-          )
-      
-      with col2:
-          st.metric(
-              f"{selected_year} Median",
-              f"{year_median:,.1f}{'%' if display_metric == 'Profit margin %' else ''}",
-              f"Middle value"
-          )
