@@ -2,8 +2,9 @@
 
 import streamlit as st
 import pandas as pd
+import math
 
-def apply_filters(df):
+def apply_filters(df, show_info_callback=None):
     """
     Create and handle sidebar filters for the dashboard.
     Returns filtered dataframe based on user selections.
@@ -38,9 +39,9 @@ def apply_filters(df):
         step=1
     )
 
-    # Revenue range filter
-    min_revenue = int(df['Revenue'].min() / 1_000_000)  # Convert to millions
-    max_revenue = int(df['Revenue'].max() / 1_000_000)  # Convert to millions
+    # Revenue range filter - use floor/ceil to avoid boundary exclusion
+    min_revenue = math.floor(df['Revenue'].min() / 1_000_000)  # Convert to millions
+    max_revenue = math.ceil(df['Revenue'].max() / 1_000_000)   # Convert to millions
     revenue_range = st.sidebar.slider(
         'Revenue Range (MNOK)',
         min_value=min_revenue,
@@ -49,12 +50,20 @@ def apply_filters(df):
         step=1
     )
 
-    # Profit margin filter
+    # Profit margin filter - dynamic range based on actual data
+    profit_margins = (df['Profit'] / df['Revenue'] * 100).replace([float('inf'), -float('inf')], 0)
+    min_margin = math.floor(profit_margins.min())
+    max_margin = math.ceil(profit_margins.max())
+    
+    # Add some padding and reasonable bounds
+    min_margin = max(min_margin - 10, -500)  # Don't go below -500%
+    max_margin = min(max_margin + 10, 500)   # Don't go above 500%
+    
     profit_margin_range = st.sidebar.slider(
         'Profit Margin Range (%)',
-        min_value=-100,
-        max_value=100,
-        value=(-100, 100),
+        min_value=min_margin,
+        max_value=max_margin,
+        value=(min_margin, max_margin),
         step=1
     )
 
@@ -82,21 +91,35 @@ def apply_filters(df):
         (filtered_df['Revenue'] <= revenue_range[1] * 1_000_000)
     ]
 
-    profit_margin = (filtered_df['Profit'] / filtered_df['Revenue'] * 100)
-    filtered_df = filtered_df[
-        (profit_margin >= profit_margin_range[0]) & 
-        (profit_margin <= profit_margin_range[1])
-    ]
+    # Apply profit margin filter with better edge case handling
+    profit_margin = (filtered_df['Profit'] / filtered_df['Revenue'] * 100).replace([float('inf'), -float('inf')], 0)
+    
+    # Use pandas.Series.between() for cleaner range checking
+    margin_mask = profit_margin.between(profit_margin_range[0], profit_margin_range[1], inclusive='both')
+    filtered_df = filtered_df[margin_mask]
 
     # Add summary stats to sidebar
     total_companies = df['Company'].nunique()
     filtered_companies = filtered_df['Company'].nunique()
+    
+    # Total entries (company-year combinations)
+    total_entries = len(df)
+    filtered_entries = len(filtered_df)
+    
     total_revenue = df['Revenue'].sum() / 1_000_000
+    filtered_revenue = filtered_df['Revenue'].sum() / 1_000_000
     total_employees = df['Employees'].sum()
+    filtered_employees = filtered_df['Employees'].sum()
+    
     st.sidebar.subheader('Filter Summary')
     st.sidebar.text(f"Companies: {filtered_companies} / {total_companies} ({(filtered_companies/total_companies*100):.1f}%)")
-    st.sidebar.text(f"Revenue: {filtered_df['Revenue'].sum()/1_000_000:.1f} / {total_revenue:.1f} MNOK ({(filtered_df['Revenue'].sum()/df['Revenue'].sum()*100):.1f}%)")
-    st.sidebar.text(f"Employees: {filtered_df['Employees'].sum():.0f} / {total_employees:.0f} ({(filtered_df['Employees'].sum()/total_employees*100):.1f}%)")
+    st.sidebar.text(f"Entries: {filtered_entries} / {total_entries} ({(filtered_entries/total_entries*100):.1f}%)")
+    st.sidebar.text(f"Revenue: {filtered_revenue:.1f} / {total_revenue:.1f} MNOK ({(filtered_revenue/total_revenue*100):.1f}%)")
+    st.sidebar.text(f"Employees: {filtered_employees:.0f} / {total_employees:.0f} ({(filtered_employees/total_employees*100):.1f}%)")
     st.sidebar.text(f"Avg Employees: {filtered_df['Employees'].mean():,.1f}")
+    
+    # About button at bottom of sidebar
+    if show_info_callback and st.sidebar.button("ℹ️ About Arkount"):
+        show_info_callback()
 
     return filtered_df

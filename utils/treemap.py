@@ -43,9 +43,10 @@ def create_company_treemap(df, metrics):
     if metric in ['Profit', 'Profit/Employee (NOK)']:
         negative_count = (treemap_data[metric] < 0).sum()
         if negative_count > 0:
-            st.warning(f"⚠️ {negative_count} companies have negative {metric}. Using absolute values for treemap sizing.")
-            treemap_data[f'{metric}_display'] = treemap_data[metric].abs()
-            display_metric = f'{metric}_display'
+            st.warning(f"⚠️ {negative_count} companies have negative {metric}. These are excluded from the treemap.")
+            # Filter out negative values instead of using absolute values
+            treemap_data = treemap_data[treemap_data[metric] >= 0]
+            display_metric = metric
         else:
             display_metric = metric
     else:

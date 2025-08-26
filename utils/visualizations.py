@@ -317,7 +317,7 @@ def create_visualization(metrics, df):
   fig = go.Figure()
 
   # Create visualization based on year selection
-  colors = {'2023': '#28a745', '2024': '#007bff', 'Average': '#6c757d'}  # Green, Blue, Gray
+  colors = {'2023': '#e74c3c', '2024': '#3498db', 'Average': '#9b59b6'}  # Modern red, blue, purple
   
   if year_selection == 'Average':
       # Create hover data for Average view using weighted averages
@@ -393,6 +393,7 @@ def create_visualization(metrics, df):
           name='Average',
           text=avg_text,
           textposition='auto',
+          textfont=dict(size=14, color='white'),
           hovertemplate=avg_hover_template,
           customdata=avg_hover_data,
           marker_color=colors['Average']
@@ -480,6 +481,7 @@ def create_visualization(metrics, df):
               name=f'{year}',
               text=year_text,
               textposition='auto',
+              textfont=dict(size=14, color='white'),
               hovertemplate=hover_template,
               customdata=hover_data,
               marker_color=colors.get(str(year), '#6c757d')
@@ -558,6 +560,7 @@ def create_visualization(metrics, df):
           name='Average',
           text=avg_text,
           textposition='auto',
+          textfont=dict(size=14, color='white'),
           hovertemplate=avg_hover_template,
           customdata=avg_hover_data,
           marker_color=colors['Average']
@@ -612,6 +615,7 @@ def create_visualization(metrics, df):
           name=display_metric,
           text=single_text,
           textposition='auto',
+          textfont=dict(size=14, color='white'),
           hovertemplate=single_hover_template,
           customdata=single_hover_data,
           marker_color=year_color
@@ -620,31 +624,88 @@ def create_visualization(metrics, df):
   # Update layout based on year selection
   if year_selection == 'Average':
       fig.update_layout(
-          title=f'Top {num_companies} Companies: {display_metric} (Weighted Average)',
-          xaxis_title='Company', 
-          yaxis_title=display_metric,
+          title=dict(
+              text=f'Top {num_companies} Companies: {display_metric} (Weighted Average)',
+              font=dict(size=18, color='#2c3e50')
+          ),
+          xaxis_title=dict(
+              text='Company',
+              font=dict(size=14, color='#34495e')
+          ), 
+          yaxis_title=dict(
+              text=display_metric,
+              font=dict(size=14, color='#34495e')
+          ),
           height=600,
           showlegend=False,
-          xaxis_tickangle=45
+          xaxis_tickangle=45,
+          xaxis=dict(
+              tickfont=dict(size=12, color='#34495e')
+          ),
+          yaxis=dict(
+              tickfont=dict(size=12, color='#34495e'),
+              gridcolor='rgba(128,128,128,0.2)'
+          ),
+          plot_bgcolor='rgba(0,0,0,0)',
+          paper_bgcolor='rgba(0,0,0,0)'
       )
   elif year_selection == 'Combined':
       fig.update_layout(
-          title=f'Top {num_companies} Companies: {display_metric} (Sorted by Weighted Average)',
-          xaxis_title='Company', 
-          yaxis_title=display_metric,
+          title=dict(
+              text=f'Top {num_companies} Companies: {display_metric} (Sorted by Weighted Average)',
+              font=dict(size=18, color='#2c3e50')
+          ),
+          xaxis_title=dict(
+              text='Company',
+              font=dict(size=14, color='#34495e')
+          ), 
+          yaxis_title=dict(
+              text=display_metric,
+              font=dict(size=14, color='#34495e')
+          ),
           height=600,
           showlegend=True,
           xaxis_tickangle=45,
-          barmode='group'  # Side-by-side bars
+          barmode='group',  # Side-by-side bars
+          xaxis=dict(
+              tickfont=dict(size=12, color='#34495e')
+          ),
+          yaxis=dict(
+              tickfont=dict(size=12, color='#34495e'),
+              gridcolor='rgba(128,128,128,0.2)'
+          ),
+          plot_bgcolor='rgba(0,0,0,0)',
+          paper_bgcolor='rgba(0,0,0,0)',
+          legend=dict(
+              font=dict(size=12, color='#34495e')
+          )
       )
   else:
       fig.update_layout(
-          title=f'Top {num_companies} Companies: {display_metric} ({year_selection})',
-          xaxis_title='Company', 
-          yaxis_title=display_metric,
+          title=dict(
+              text=f'Top {num_companies} Companies: {display_metric} ({year_selection})',
+              font=dict(size=18, color='#2c3e50')
+          ),
+          xaxis_title=dict(
+              text='Company',
+              font=dict(size=14, color='#34495e')
+          ), 
+          yaxis_title=dict(
+              text=display_metric,
+              font=dict(size=14, color='#34495e')
+          ),
           height=600,
           showlegend=False,
-          xaxis_tickangle=45
+          xaxis_tickangle=45,
+          xaxis=dict(
+              tickfont=dict(size=12, color='#34495e')
+          ),
+          yaxis=dict(
+              tickfont=dict(size=12, color='#34495e'),
+              gridcolor='rgba(128,128,128,0.2)'
+          ),
+          plot_bgcolor='rgba(0,0,0,0)',
+          paper_bgcolor='rgba(0,0,0,0)'
       )
 
   st.plotly_chart(fig, use_container_width=True)

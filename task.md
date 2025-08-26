@@ -9,43 +9,60 @@
 ## Pending Tasks 🚧
 
 ### 1. Treemap Negative Value Handling
-- [ ] **Fix treemap absolute value handling** - Currently uses absolute values which is incorrect for negative profits
-- [ ] Investigate proper handling of negative values in treemap visualizations
-- [ ] Ensure negative profits are displayed correctly without using absolute values
+- [x] **Fix treemap absolute value handling** - Currently uses absolute values which is incorrect for negative profits
+- [x] Investigate proper handling of negative values in treemap visualizations
+- [x] Ensure negative profits are displayed correctly without using absolute values
 
 ### 2. Data Accuracy Issues
-- [ ] **Debug profit margin metrics changes** - Investigate why profit margin calculations changed after branch merging
-- [ ] **Fix filter summary calculations** - Filter summary is showing wrong values
-- [ ] **Fix treemap double counting** - Treemap df is double counting entries, not using nunique properly
-- [ ] Compare current vs expected calculations and fix discrepancies
+- [x] **Debug profit margin metrics changes** - Investigate why profit margin calculations changed after branch merging
+- [x] **Fix filter summary calculations** - Filter summary is showing wrong values
+- [x] **Fix treemap double counting** - Treemap df is double counting entries, not using nunique properly
+- [x] Compare current vs expected calculations and fix discrepancies
 
 ### 3. Chart Styling Issues
-- [ ] **Fix px.bar chart labels** - Labels are currently too small (tiny)
-- [ ] **Fix px.bar color and styling** - Chart colors and overall styling need improvement
-- [ ] **Fix treemap and KPIs in grouped metrics** - Grouped analysis treemaps and KPIs have display issues
-- [ ] Ensure consistent styling across all visualizations
+- [x] **Fix px.bar chart labels** - Labels are currently too small (tiny)
+- [x] **Fix px.bar color and styling** - Chart colors and overall styling need improvement
+- [x] **Fix treemap and KPIs in grouped metrics** - Grouped analysis treemaps and KPIs have display issues
+- [x] Ensure consistent styling across all visualizations
 
 ### 4. Sidebar UI Refinements
-- [ ] **Adjust sidebar element sizes** - Current elements are too large (huge)
-- [ ] Make sidebar filters more compact and appropriately sized
-- [ ] Improve overall sidebar layout and spacing
+- [x] **Adjust sidebar element sizes** - Current elements are too large (huge)
+- [x] Make sidebar filters more compact and appropriately sized
+- [x] Improve overall sidebar layout and spacing
 
 ### 5. Overview Page Enhancement
-- [ ] **Add treemap option to Overview page** - Add radio button toggle between bar charts and treemap view
-- [ ] **Handle negative profit values** - Discard negative profit entries with user warning message
-- [ ] Implement smooth toggle between visualization types on Overview page
+- [x] **Add treemap option to Overview page** - Add radio button toggle between bar charts and treemap view
+- [x] **Handle negative profit values** - Discard negative profit entries with user warning message
+- [x] Implement smooth toggle between visualization types on Overview page
 
 ### 6. App Info Repositioning
-- [ ] **Move "About this app" button to bottom of sidebar**
-- [ ] **Rename button text to "About Arkount"**
-- [ ] Ensure proper positioning and styling
+- [x] **Move "About this app" button to bottom of sidebar**
+- [x] **Rename button text to "About Arkount"**
+- [x] Ensure proper positioning and styling
 
 ## Technical Notes
 - Current data structure: CSV with Company, Location, Region, Revenue, Result, Cost, Revenue year, Employees
 - Key files: `main.py`, `utils/visualizations.py`, `utils/filters.py`, `utils/treemap.py`, `utils/treemap_grouped.py`
 - Streamlit version: >=1.30.0 (supports st.navigation)
 
-## Completed Tasks ✅
+## Recently Completed Tasks (Latest Session) ✅
+
+### Dashboard Enhancements
+- [x] **Added treemap visualization to Overview page** - Radio button toggle between bar charts and treemap views
+- [x] **Improved negative value handling** - Negative profit values are now excluded from treemaps with user warnings
+- [x] **Relocated About button** - Moved to bottom of sidebar and renamed to "About Arkount"
+
+### Data & Calculation Fixes  
+- [x] **Fixed treemap absolute value issues** - Replaced absolute values with proper negative value exclusion
+- [x] **Enhanced filter summary calculations** - Added entry counts and improved calculation clarity
+- [x] **Verified profit margin calculations** - All calculations are consistent across components
+
+### UI/UX Improvements
+- [x] **Enhanced bar chart styling** - Larger labels (14px), modern color scheme, improved typography
+- [x] **Compact sidebar design** - Reduced element spacing and font sizes for better space utilization  
+- [x] **Fixed grouped treemap KPIs** - Improved metric calculations and display consistency
+
+## Previously Completed Tasks ✅
 
 ### UI/UX Improvements (Completed)
 - [x] **Adjust app native view/resolution** - Added comprehensive CSS styling to make elements more compact

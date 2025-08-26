@@ -531,10 +531,11 @@ def create_company_size_treemap(df, metrics):
         with col3:
             # Different third metric based on selected metric
             if selected_metric != "Employees by Size":
+                max_employees_idx = size_df['Employees'].idxmax()
                 st.metric(
-                    "Employee Distribution",
-                    f"{size_df.loc[size_df['Employees'].idxmax(), 'Employees']:.0f}",
-                    f"Most in: {size_df.loc[size_df['Employees'].idxmax(), 'Size Category']}"
+                    "Most Employees",
+                    f"{size_df.loc[max_employees_idx, 'Employees']:.0f}",
+                    f"{size_df.loc[max_employees_idx, 'Size Category']}"
                 )
             else:
                 st.metric(

@@ -7,6 +7,7 @@ from utils.visualizations import create_visualization
 from utils.filters import apply_filters
 from utils.treemap import create_company_treemap
 from utils.treemap_grouped import create_grouped_treemap
+from utils.treemap_overview import create_overview_treemap
 from utils.description import get_info_expander_content
 
 st.set_page_config(
@@ -27,14 +28,57 @@ st.markdown("""
     /* Make sidebar elements more compact */
     .sidebar .stSelectbox > div > div {
         font-size: 14px;
+        padding: 4px 8px;
     }
     
     .sidebar .stMultiSelect > div > div {
         font-size: 14px;
+        padding: 4px 8px;
     }
     
     .sidebar .stSlider > div > div {
         font-size: 14px;
+    }
+    
+    /* Specific sidebar selectors for modern Streamlit */
+    .stSidebar .stSelectbox label {
+        font-size: 14px !important;
+        margin-bottom: 0.25rem !important;
+    }
+    
+    .stSidebar .stMultiSelect label {
+        font-size: 14px !important;
+        margin-bottom: 0.25rem !important;
+    }
+    
+    .stSidebar .stSlider label {
+        font-size: 14px !important;
+        margin-bottom: 0.25rem !important;
+    }
+    
+    .stSidebar .stRadio label {
+        font-size: 14px !important;
+        margin-bottom: 0.25rem !important;
+    }
+    
+    /* Reduce spacing between sidebar elements */
+    .stSidebar .stSelectbox {
+        margin-bottom: 1rem !important;
+    }
+    
+    .stSidebar .stMultiSelect {
+        margin-bottom: 1rem !important;
+    }
+    
+    .stSidebar .stSlider {
+        margin-bottom: 1rem !important;
+    }
+    
+    /* Make sidebar subheaders more compact */
+    .stSidebar h3 {
+        font-size: 16px !important;
+        margin-top: 1rem !important;
+        margin-bottom: 0.5rem !important;
     }
     
     /* Reduce metric container sizes */
@@ -114,9 +158,6 @@ def load_data():
 def show_info():
     st.markdown(get_info_expander_content(), unsafe_allow_html=True)
 
-if st.sidebar.button("ℹ️ About this app"):
-    show_info()
-
 # Load data
 df = load_data()
 
@@ -127,7 +168,7 @@ if df is None:
 
 
 # Apply filters
-df = apply_filters(df)
+df = apply_filters(df, show_info)
 
 # Calculate metrics - preserve company-year combinations
 metrics = pd.DataFrame()
@@ -162,8 +203,16 @@ df['Company_Year'] = df['Company'] + ' (' + df['Revenue year'].astype(str) + ')'
 # Functions for each page
 def overview_page(metrics, df):
     st.header("Financial Overview")
-    # Main visualization: Bar chart for year comparisons
-    create_visualization(metrics, df)
+    
+    # Visualization type selector
+    viz_type = st.radio("Select Visualization:", ["Bar Chart", "Treemap"], horizontal=True)
+    
+    if viz_type == "Bar Chart":
+        # Main visualization: Bar chart for year comparisons
+        create_visualization(metrics, df)
+    else:
+        # Treemap visualization
+        create_overview_treemap(metrics, df)
     
     # Display results table
     st.header('Financial Metrics')
