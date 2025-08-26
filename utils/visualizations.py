@@ -152,7 +152,7 @@ def create_visualization(metrics, df):
        ))
        
    elif year_selection == 'Combined':
-       # Calculate YoY percentage changes for each company
+       # Calculate YoY changes for each company
        yoy_changes = {}
        for company in top_companies_sorted:
            company_data = df_viz[df_viz['Company'] == company]
@@ -161,9 +161,16 @@ def create_visualization(metrics, df):
                                       (df_viz['Revenue year'] == 2024)][metric].values
                val_2023 = metrics_viz[(df_viz['Company'] == company) & 
                                       (df_viz['Revenue year'] == 2023)][metric].values
-               if len(val_2023) > 0 and len(val_2024) > 0 and val_2023[0] != 0:
-                   change = ((val_2024[0] - val_2023[0]) / val_2023[0]) * 100
-                   yoy_changes[company] = f"{change:+.1f}%"
+               if len(val_2023) > 0 and len(val_2024) > 0:
+                   if display_metric == 'Profit margin %':
+                       # For profit margin, use absolute difference (percentage points)
+                       change = val_2024[0] - val_2023[0]
+                       yoy_changes[company] = f"{change:+.1f}pp"
+                   else:
+                       # For other metrics, use percentage change
+                       if val_2023[0] != 0:
+                           change = ((val_2024[0] - val_2023[0]) / val_2023[0]) * 100
+                           yoy_changes[company] = f"{change:+.1f}%"
        
        # Get unique years in descending order (2024, 2023)
        years = sorted(df_viz['Revenue year'].unique(), reverse=True)
@@ -172,29 +179,35 @@ def create_visualization(metrics, df):
            year_data = df_viz[df_viz['Revenue year'] == year]
            year_metrics = metrics_viz[df_viz['Revenue year'] == year]
            
-           # Add YoY change text only for 2024
-           if year == 2024:
-               text_values = []
-               for company in year_data['Company']:
-                   base_val = year_metrics[year_data['Company'] == company][metric].values[0]
-                   yoy_text = yoy_changes.get(company, '')
-                   if yoy_text:
-                       text_values.append(f"{base_val:.1f}<br>{yoy_text}")
-                   else:
-                       text_values.append(f"{base_val:.1f}")
-               text_position = 'outside'
-           else:
-               text_values = year_metrics[metric].round(1)
-               text_position = 'auto'
-           
            fig.add_trace(go.Bar(
                x=year_data['Company'],
                y=year_metrics[metric],
                name=f'{year}',
-               text=text_values,
-               textposition=text_position,
+               text=year_metrics[metric].round(1),
+               textposition='auto',
                marker_color=colors.get(str(year), '#6c757d')
            ))
+       
+       # Add YoY change annotations above 2024 bars
+       if 2024 in years:
+           year_2024_data = df_viz[df_viz['Revenue year'] == 2024]
+           year_2024_metrics = metrics_viz[df_viz['Revenue year'] == 2024]
+           
+           for i, company in enumerate(year_2024_data['Company']):
+               yoy_text = yoy_changes.get(company, '')
+               if yoy_text:
+                   company_value = year_2024_metrics[year_2024_data['Company'] == company][metric].values[0]
+                   fig.add_annotation(
+                       x=company,
+                       y=company_value,
+                       text=yoy_text,
+                       showarrow=False,
+                       yshift=20,  # Position above the bar
+                       font=dict(size=10, color='black'),
+                       bgcolor='rgba(255, 255, 255, 0.8)',
+                       bordercolor='gray',
+                       borderwidth=1
+                   )
        
        # Add Average as third bar
        fig.add_trace(go.Bar(
