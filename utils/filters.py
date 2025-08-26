@@ -28,26 +28,26 @@ def apply_filters(df):
     selected_location = st.sidebar.selectbox('Location', locations)
 
     # Employee size filter
-    employee_ranges = [
-        'All',
-        '5-10',
-        '11-25',
-        '26-50',
-        '51-100',
-        '101+'
-    ]
-    selected_emp_range = st.sidebar.selectbox('Employee Size', employee_ranges)
+    min_employees = int(df['Employees'].min())
+    max_employees = int(df['Employees'].max())
+    employee_range = st.sidebar.slider(
+        'Employee Count Range',
+        min_value=min_employees,
+        max_value=max_employees,
+        value=(min_employees, max_employees),
+        step=1
+    )
 
     # Revenue range filter
-    revenue_ranges = [
-        'All',
-        '1-5M',
-        '10-25M',
-        '25-50M', 
-        '50-100M',
-        '100M+'
-    ]
-    selected_rev_range = st.sidebar.selectbox('Revenue Range (NOK)', revenue_ranges)
+    min_revenue = int(df['Revenue'].min() / 1_000_000)  # Convert to millions
+    max_revenue = int(df['Revenue'].max() / 1_000_000)  # Convert to millions
+    revenue_range = st.sidebar.slider(
+        'Revenue Range (MNOK)',
+        min_value=min_revenue,
+        max_value=max_revenue,
+        value=(min_revenue, max_revenue),
+        step=1
+    )
 
     # Profit margin filter
     profit_margin_range = st.sidebar.slider(
@@ -70,26 +70,17 @@ def apply_filters(df):
     if selected_location != 'All':
         filtered_df = filtered_df[filtered_df['Location'] == selected_location]
 
-    if selected_emp_range != 'All':
-        if selected_emp_range == '101+':
-            filtered_df = filtered_df[filtered_df['Employees'] >= 101]
-        else:
-            min_emp, max_emp = map(int, selected_emp_range.split('-'))
-            filtered_df = filtered_df[
-                (filtered_df['Employees'] >= min_emp) & 
-                (filtered_df['Employees'] <= max_emp)
-            ]
+    # Apply employee range filter
+    filtered_df = filtered_df[
+        (filtered_df['Employees'] >= employee_range[0]) & 
+        (filtered_df['Employees'] <= employee_range[1])
+    ]
 
-    if selected_rev_range != 'All':
-        if selected_rev_range == '100M+':
-            filtered_df = filtered_df[filtered_df['Revenue'] >= 100_000_000]
-        else:
-            min_rev, max_rev = map(lambda x: float(x.rstrip('M')) * 1_000_000, 
-                                 selected_rev_range.split('-'))
-            filtered_df = filtered_df[
-                (filtered_df['Revenue'] >= min_rev) & 
-                (filtered_df['Revenue'] <= max_rev)
-            ]
+    # Apply revenue range filter (convert back from millions)
+    filtered_df = filtered_df[
+        (filtered_df['Revenue'] >= revenue_range[0] * 1_000_000) & 
+        (filtered_df['Revenue'] <= revenue_range[1] * 1_000_000)
+    ]
 
     profit_margin = (filtered_df['Profit'] / filtered_df['Revenue'] * 100)
     filtered_df = filtered_df[
@@ -98,11 +89,12 @@ def apply_filters(df):
     ]
 
     # Add summary stats to sidebar
-    total_companies = len(df)
+    total_companies = df['Company'].nunique()
+    filtered_companies = filtered_df['Company'].nunique()
     total_revenue = df['Revenue'].sum() / 1_000_000
     total_employees = df['Employees'].sum()
     st.sidebar.subheader('Filter Summary')
-    st.sidebar.text(f"Companies: {len(filtered_df)} / {total_companies} ({(len(filtered_df)/total_companies*100):.1f}%)")
+    st.sidebar.text(f"Companies: {filtered_companies} / {total_companies} ({(filtered_companies/total_companies*100):.1f}%)")
     st.sidebar.text(f"Revenue: {filtered_df['Revenue'].sum()/1_000_000:.1f} / {total_revenue:.1f} MNOK ({(filtered_df['Revenue'].sum()/df['Revenue'].sum()*100):.1f}%)")
     st.sidebar.text(f"Employees: {filtered_df['Employees'].sum():.0f} / {total_employees:.0f} ({(filtered_df['Employees'].sum()/total_employees*100):.1f}%)")
     st.sidebar.text(f"Avg Employees: {filtered_df['Employees'].mean():,.1f}")

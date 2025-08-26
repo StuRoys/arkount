@@ -15,6 +15,56 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+# Custom CSS to make elements more compact
+st.markdown("""
+    <style>
+    /* Reduce padding and margins */
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+    }
+    
+    /* Make sidebar elements more compact */
+    .sidebar .stSelectbox > div > div {
+        font-size: 14px;
+    }
+    
+    .sidebar .stMultiSelect > div > div {
+        font-size: 14px;
+    }
+    
+    .sidebar .stSlider > div > div {
+        font-size: 14px;
+    }
+    
+    /* Reduce metric container sizes */
+    .metric-container {
+        padding: 0.5rem;
+    }
+    
+    /* Make headers more compact */
+    h1, h2, h3 {
+        margin-top: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    /* Reduce chart margins */
+    .js-plotly-plot {
+        margin-bottom: 1rem;
+    }
+    
+    /* Make tabs more compact */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+    }
+    
+    .stTabs [data-baseweb="tab"] {
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
 def load_data():
     """Load the combined CSV dataset"""
     try:
@@ -75,10 +125,6 @@ if df is None:
     st.error("Failed to load data. Please check the error messages.")
     st.stop()  # Stop execution if data loading failed
 
-# Add a basic debug option
-if st.sidebar.checkbox("Show data preview"):
-    st.sidebar.write("DataFrame columns:", df.columns.tolist())
-    st.sidebar.write("Preview:", df.head())
 
 # Apply filters
 df = apply_filters(df)
@@ -113,30 +159,55 @@ metrics['Cost/Employee (NOK)'] = (df['Cost'] / df['Employees']).round(0)
 # Create company-year identifier for display
 df['Company_Year'] = df['Company'] + ' (' + df['Revenue year'].astype(str) + ')'
 
-# Main visualization: Bar chart for year comparisons
-create_visualization(metrics, df)
+# Functions for each page
+def overview_page(metrics, df):
+    st.header("Financial Overview")
+    # Main visualization: Bar chart for year comparisons
+    create_visualization(metrics, df)
+    
+    # Display results table
+    st.header('Financial Metrics')
+    display_metrics = metrics.copy()
+    display_metrics.index = df['Company_Year']  # Use company-year identifier
+    st.dataframe(display_metrics.style.format({
+        'Revenue': '{:,.0f}',
+        'Cost': '{:,.0f}',
+        'Profit': '{:,.0f}',
+        'Employees': '{:,.0f}',            
+        'Profit Margin (%)': '{:.2f}%',
+        'Revenue/Employee (NOK)': '{:,.0f}',
+        'Profit/Employee (NOK)': '{:,.0f}',
+        'Cost/Employee (NOK)': '{:,.0f}'
+    }))
 
-# Secondary visualizations in tabs
-tab1, tab2 = st.tabs(["Individual Treemap", "Grouped Analysis"])
-
-with tab1:
+def individual_treemap_page(df, metrics):
+    st.header("Individual Company Analysis")
     # Individual company treemap (single year only)
     create_company_treemap(df, metrics)
 
-with tab2:
+def grouped_treemap_page(df, metrics):
+    st.header("Grouped Analysis")
     # Grouped data treemap (can handle multi-year)
     create_grouped_treemap(df, metrics)
 
-# Display results
-st.header('Financial Metrics')
-metrics.index = df['Company_Year']  # Use company-year identifier
-st.dataframe(metrics.style.format({
-    'Revenue': '{:,.0f}',
-    'Cost': '{:,.0f}',
-    'Profit': '{:,.0f}',
-    'Employees': '{:,.0f}',            
-    'Profit Margin (%)': '{:.2f}%',
-    'Revenue/Employee (NOK)': '{:,.0f}',
-    'Profit/Employee (NOK)': '{:,.0f}',
-    'Cost/Employee (NOK)': '{:,.0f}'
-}))
+# Create wrapper functions with unique names
+def run_overview_page():
+    return overview_page(metrics, df)
+
+def run_individual_treemap_page():
+    return individual_treemap_page(df, metrics)
+
+def run_grouped_treemap_page():
+    return grouped_treemap_page(df, metrics)
+
+# Navigation
+page = st.navigation({
+    "Analysis": [
+        st.Page(run_overview_page, title="Overview", icon="📊"),
+        st.Page(run_individual_treemap_page, title="Individual Treemap", icon="🌳"),
+        st.Page(run_grouped_treemap_page, title="Grouped Analysis", icon="📈")
+    ]
+})
+
+# Run the selected page
+page.run()
