@@ -198,11 +198,11 @@ metrics['Profit/Employee (NOK)'] = (df['Profit'] / df['Employees']).round(0)
 metrics['Cost/Employee (NOK)'] = (df['Cost'] / df['Employees']).round(0)
 
 # Create company-year identifier for display
-df['Company_Year'] = df['Company'] + ' (' + df['Revenue year'].astype(str) + ')'
+df['Company (Year)'] = df['Company'] + ' (' + df['Revenue year'].astype(str) + ')'
 
 # Functions for each page
 def overview_page(metrics, df):
-    st.header("Financial Overview")
+    st.header("Arkount v2 (Aug 2025)")
     
     # Visualization type selector
     viz_type = st.radio("Select Visualization:", ["Company/Industry (Bar Chart)", "Company/Industry (Treemap)", "Region/Location (Treemap)"], horizontal=True)
@@ -220,7 +220,7 @@ def overview_page(metrics, df):
     # Display results table
     st.header('Financial Metrics')
     display_metrics = metrics.copy()
-    display_metrics.index = df['Company_Year']  # Use company-year identifier
+    display_metrics.index = df['Company (Year)']  # Use company-year identifier
     st.dataframe(display_metrics.style.format({
         'Revenue': '{:,.0f}',
         'Cost': '{:,.0f}',

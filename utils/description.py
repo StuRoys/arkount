@@ -28,7 +28,8 @@ def get_info_expander_content():
             </br>        
             <b>Industry:</b> Architecture<br>
             <b>Employee range:</b> 5-250<br>
-            <b>Fiscal year:</b> 2023<br>
+            <b>Fiscal years:</b> 2023 + 2024<br>
+            <b>Last update:</b> Aug 2025<br>
             </br>
             <b>How to use:</b> In the left-hand filter section, you can limit data based on information like company, location, employees, revenue, or profit margin. In the chart below, you can select the analysis type using the radio buttons, and analysis metric using the drop-down. You can even compare specific companies by selecting them in the "Companies" drop-down. Below the treemap, there's a table with searchable data that can be downloaded to .csv. The "Filter summary" shows the current selection relative to the total.<br>
             </br>
