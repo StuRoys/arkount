@@ -141,21 +141,45 @@ def create_visualization(metrics, df):
    colors = {'2023': '#28a745', '2024': '#007bff', 'Average': '#6c757d'}  # Green, Blue, Gray
    
    if year_selection == 'Average':
-       # Create hover data for Average view
+       # Create hover data for Average view using weighted averages
        avg_hover_data = []
        for company in df_viz['Company']:
-           company_row = df[df['Company'] == company]
-           if len(company_row) > 0:
-               row_idx = company_row.index[0]
+           company_data = df[df['Company'] == company]
+           if len(company_data) > 0:
+               # Calculate weighted averages for this company
+               weights = company_data['Employees']
+               total_weight = weights.sum()
+               
+               if total_weight > 0:
+                   avg_revenue = (company_data['Revenue'] * weights).sum() / total_weight
+                   avg_cost = (company_data['Cost'] * weights).sum() / total_weight
+                   avg_profit = avg_revenue - avg_cost
+                   avg_profit_margin = (avg_profit / avg_revenue * 100) if avg_revenue != 0 else 0
+                   avg_employees = weights.mean()  # Average employee count
+                   avg_rev_per_emp = avg_revenue / avg_employees if avg_employees != 0 else 0
+                   avg_profit_per_emp = avg_profit / avg_employees if avg_employees != 0 else 0
+                   avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
+               else:
+                   # Fallback to simple averages if no employee data
+                   avg_revenue = company_data['Revenue'].mean()
+                   avg_cost = company_data['Cost'].mean() 
+                   avg_profit = company_data['Profit'].mean()
+                   company_metrics = metrics[metrics.index.isin(company_data.index)]
+                   avg_profit_margin = company_metrics['Profit Margin (%)'].mean()
+                   avg_employees = company_data['Employees'].mean()
+                   avg_rev_per_emp = company_metrics['Revenue/Employee (NOK)'].mean()
+                   avg_profit_per_emp = company_metrics['Profit/Employee (NOK)'].mean()
+                   avg_cost_per_emp = company_metrics['Cost/Employee (NOK)'].mean()
+               
                avg_hover_data.append([
-                   df.loc[row_idx, 'Revenue'],  # Revenue
-                   df.loc[row_idx, 'Cost'],  # Cost  
-                   df.loc[row_idx, 'Profit'],  # Profit
-                   metrics.loc[row_idx, 'Profit Margin (%)'],  # Profit Margin
-                   df.loc[row_idx, 'Employees'],  # Employees
-                   metrics.loc[row_idx, 'Revenue/Employee (NOK)'],  # Revenue/Employee
-                   metrics.loc[row_idx, 'Profit/Employee (NOK)'],  # Profit/Employee
-                   metrics.loc[row_idx, 'Cost/Employee (NOK)']  # Cost/Employee
+                   avg_revenue,  # Revenue
+                   avg_cost,  # Cost  
+                   avg_profit,  # Profit
+                   avg_profit_margin,  # Profit Margin
+                   avg_employees,  # Employees
+                   avg_rev_per_emp,  # Revenue/Employee
+                   avg_profit_per_emp,  # Profit/Employee
+                   avg_cost_per_emp  # Cost/Employee
                ])
        
        # Format text for Average view
@@ -224,10 +248,11 @@ def create_visualization(metrics, df):
            # Create hover template data for each company
            hover_data = []
            for company in year_data['Company']:
-               company_row = df_viz[df_viz['Company'] == company]
-               company_metrics = metrics_viz[df_viz['Company'] == company]
-               if len(company_row) > 0:
-                   row_idx = company_row.index[0]
+               # Filter by both company AND year to get correct data
+               company_year_row = df_viz[(df_viz['Company'] == company) & (df_viz['Revenue year'] == year)]
+               company_year_metrics = metrics_viz[(df_viz['Company'] == company) & (df_viz['Revenue year'] == year)]
+               if len(company_year_row) > 0:
+                   row_idx = company_year_row.index[0]
                    # Get YoY change for this company if it exists
                    yoy_change = yoy_changes.get(company, 'N/A')
                    hover_data.append([
@@ -235,11 +260,11 @@ def create_visualization(metrics, df):
                        df_viz.loc[row_idx, 'Revenue'],  # Revenue
                        df_viz.loc[row_idx, 'Cost'],  # Cost  
                        df_viz.loc[row_idx, 'Profit'],  # Profit
-                       company_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
+                       company_year_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
                        df_viz.loc[row_idx, 'Employees'],  # Employees
-                       company_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
-                       company_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
-                       company_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
+                       company_year_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
+                       company_year_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
+                       company_year_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
                    ])
            
            # Create hover template
@@ -274,22 +299,45 @@ def create_visualization(metrics, df):
            ))
        
        # Add Average as third bar
-       # Create hover data for average bars
+       # Create hover data for average bars using weighted averages
        avg_hover_data = []
        for company in company_averages.index:
-           company_row = df_viz[df_viz['Company'] == company]
-           company_metrics = metrics_viz[df_viz['Company'] == company]
-           if len(company_row) > 0:
-               row_idx = company_row.index[0]
+           company_data = df[df['Company'] == company]
+           if len(company_data) > 0:
+               # Calculate weighted averages for this company
+               weights = company_data['Employees']
+               total_weight = weights.sum()
+               
+               if total_weight > 0:
+                   avg_revenue = (company_data['Revenue'] * weights).sum() / total_weight
+                   avg_cost = (company_data['Cost'] * weights).sum() / total_weight
+                   avg_profit = avg_revenue - avg_cost
+                   avg_profit_margin = (avg_profit / avg_revenue * 100) if avg_revenue != 0 else 0
+                   avg_employees = weights.mean()  # Average employee count
+                   avg_rev_per_emp = avg_revenue / avg_employees if avg_employees != 0 else 0
+                   avg_profit_per_emp = avg_profit / avg_employees if avg_employees != 0 else 0
+                   avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
+               else:
+                   # Fallback to simple averages if no employee data
+                   avg_revenue = company_data['Revenue'].mean()
+                   avg_cost = company_data['Cost'].mean() 
+                   avg_profit = company_data['Profit'].mean()
+                   company_metrics = metrics[metrics.index.isin(company_data.index)]
+                   avg_profit_margin = company_metrics['Profit Margin (%)'].mean()
+                   avg_employees = company_data['Employees'].mean()
+                   avg_rev_per_emp = company_metrics['Revenue/Employee (NOK)'].mean()
+                   avg_profit_per_emp = company_metrics['Profit/Employee (NOK)'].mean()
+                   avg_cost_per_emp = company_metrics['Cost/Employee (NOK)'].mean()
+               
                avg_hover_data.append([
-                   df_viz.loc[row_idx, 'Revenue'],  # Revenue
-                   df_viz.loc[row_idx, 'Cost'],  # Cost  
-                   df_viz.loc[row_idx, 'Profit'],  # Profit
-                   company_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
-                   df_viz.loc[row_idx, 'Employees'],  # Employees
-                   company_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
-                   company_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
-                   company_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
+                   avg_revenue,  # Revenue
+                   avg_cost,  # Cost  
+                   avg_profit,  # Profit
+                   avg_profit_margin,  # Profit Margin
+                   avg_employees,  # Employees
+                   avg_rev_per_emp,  # Revenue/Employee
+                   avg_profit_per_emp,  # Profit/Employee
+                   avg_cost_per_emp  # Cost/Employee
                ])
        
        # Format text for Average bars
