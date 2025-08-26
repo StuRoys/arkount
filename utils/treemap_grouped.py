@@ -24,16 +24,32 @@ def create_region_treemap(df, metrics):
     # Create region metrics dataframe
     region_metrics = pd.DataFrame()
     
-    # Group by region and calculate metrics
-    region_counts = df.groupby('Region').size()
-    region_employees = df.groupby('Region')['Employees'].sum()
-    region_revenue = df.groupby('Region')['Revenue'].sum()
-    region_profit = df.groupby('Region')['Profit'].sum()
-    
-    # Calculate average profit margin by region
-    region_profit_margin = df.groupby('Region').apply(
-        lambda x: (x['Profit'].sum() / x['Revenue'].sum() * 100)
-    ).round(2)
+    # Check if multiple years are selected
+    unique_years = df['Revenue year'].nunique()
+    if unique_years > 1:
+        # Group by region AND year to avoid summing across years
+        groupby_cols = ['Region', 'Revenue year']
+        region_counts = df.groupby(groupby_cols).size()
+        region_employees = df.groupby(groupby_cols)['Employees'].sum()
+        region_revenue = df.groupby(groupby_cols)['Revenue'].sum()
+        region_profit = df.groupby(groupby_cols)['Profit'].sum()
+        
+        # Calculate average profit margin by region-year
+        region_profit_margin = df.groupby(groupby_cols).apply(
+            lambda x: (x['Profit'].sum() / x['Revenue'].sum() * 100)
+        ).round(2)
+    else:
+        # Single year: group by region only
+        groupby_cols = ['Region']
+        region_counts = df.groupby('Region').size()
+        region_employees = df.groupby('Region')['Employees'].sum()
+        region_revenue = df.groupby('Region')['Revenue'].sum()
+        region_profit = df.groupby('Region')['Profit'].sum()
+        
+        # Calculate average profit margin by region
+        region_profit_margin = df.groupby('Region').apply(
+            lambda x: (x['Profit'].sum() / x['Revenue'].sum() * 100)
+        ).round(2)
     
     # Available metrics for region
     metric_options = {
@@ -48,17 +64,62 @@ def create_region_treemap(df, metrics):
     selected_metric = st.selectbox("Select Region Metric:", list(metric_options.keys()))
     
     # Prepare data for treemap
-    region_df = pd.DataFrame({
-        'Region': metric_options[selected_metric].index,
-        'Value': metric_options[selected_metric].values
-    })
-    
-    # Add additional data for hover information
-    region_df['Companies'] = region_counts.loc[region_df['Region']].values
-    region_df['Employees'] = region_employees.loc[region_df['Region']].values
-    region_df['Revenue_MNOK'] = (region_revenue.loc[region_df['Region']] / 1_000_000).values
-    region_df['Profit_MNOK'] = (region_profit.loc[region_df['Region']] / 1_000_000).values
-    region_df['Profit_Margin'] = region_profit_margin.loc[region_df['Region']].values
+    if unique_years > 1:
+        # Multi-index data: reset index to get Region and Revenue year as columns
+        region_df = metric_options[selected_metric].reset_index()
+        region_df.columns = ['Region', 'Revenue year', 'Value']
+        region_df['Revenue year'] = region_df['Revenue year'].astype(str)
+        
+        # Add additional data for hover information - convert all to string for merging
+        companies_df = region_counts.reset_index()
+        companies_df['Revenue year'] = companies_df['Revenue year'].astype(str)
+        
+        employees_df = region_employees.reset_index()  
+        employees_df['Revenue year'] = employees_df['Revenue year'].astype(str)
+        
+        revenue_df = region_revenue.reset_index()
+        revenue_df['Revenue year'] = revenue_df['Revenue year'].astype(str)
+        
+        profit_df = region_profit.reset_index()
+        profit_df['Revenue year'] = profit_df['Revenue year'].astype(str)
+        
+        margin_df = region_profit_margin.reset_index()
+        margin_df['Revenue year'] = margin_df['Revenue year'].astype(str)
+        
+        region_df = region_df.merge(companies_df, on=['Region', 'Revenue year'], suffixes=('', '_companies'))
+        region_df = region_df.merge(employees_df, on=['Region', 'Revenue year'], suffixes=('', '_employees'))
+        region_df = region_df.merge(revenue_df, on=['Region', 'Revenue year'], suffixes=('', '_revenue'))
+        region_df = region_df.merge(profit_df, on=['Region', 'Revenue year'], suffixes=('', '_profit'))
+        region_df = region_df.merge(margin_df, on=['Region', 'Revenue year'], suffixes=('', '_margin'))
+        
+        # Rename columns - use positional indexing since column names might be complex
+        region_df.rename(columns={
+            region_df.columns[3]: 'Companies',
+            region_df.columns[4]: 'Employees', 
+            region_df.columns[5]: 'Revenue',
+            region_df.columns[6]: 'Profit',
+            region_df.columns[7]: 'Profit_Margin'
+        }, inplace=True)
+        
+        region_df['Revenue_MNOK'] = region_df['Revenue'] / 1_000_000
+        region_df['Profit_MNOK'] = region_df['Profit'] / 1_000_000
+        
+        treemap_path = ['Region', 'Revenue year']
+    else:
+        # Single year data
+        region_df = pd.DataFrame({
+            'Region': metric_options[selected_metric].index,
+            'Value': metric_options[selected_metric].values
+        })
+        
+        # Add additional data for hover information
+        region_df['Companies'] = region_counts.loc[region_df['Region']].values
+        region_df['Employees'] = region_employees.loc[region_df['Region']].values
+        region_df['Revenue_MNOK'] = (region_revenue.loc[region_df['Region']] / 1_000_000).values
+        region_df['Profit_MNOK'] = (region_profit.loc[region_df['Region']] / 1_000_000).values
+        region_df['Profit_Margin'] = region_profit_margin.loc[region_df['Region']].values
+        
+        treemap_path = ['Region']
     
     # Calculate percentage of total
     total_value = region_df['Value'].sum()
@@ -77,7 +138,7 @@ def create_region_treemap(df, metrics):
     fig = px.treemap(
         region_df,
         values='Value',
-        path=['Region'],
+        path=treemap_path,
         title=f'{selected_metric}',
         custom_data=['percentage', 'Companies', 'Employees', 'Revenue_MNOK', 
                     'Profit_MNOK', 'Profit_Margin']

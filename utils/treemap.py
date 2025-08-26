@@ -2,10 +2,24 @@ import plotly.express as px
 import streamlit as st
 
 def create_company_treemap(df, metrics):
-    """Create a treemap chart showing distribution by selected metric"""
+    """Create a treemap chart showing distribution by selected metric (single year only)"""
+    
+    st.subheader("Individual Company Treemap")
+    
+    # Year selector for treemap (single year only)
+    available_years = sorted(df['Revenue year'].unique().tolist())
+    if len(available_years) > 1:
+        selected_year = st.selectbox("Select Year for Treemap:", available_years, key="treemap_year")
+        # Filter data to selected year
+        df_filtered = df[df['Revenue year'] == selected_year]
+        metrics_filtered = metrics[df['Revenue year'] == selected_year]
+    else:
+        selected_year = available_years[0]
+        df_filtered = df
+        metrics_filtered = metrics
     
     # Convert NOK values to MNOK
-    mnok_metrics = metrics.copy()
+    mnok_metrics = metrics_filtered.copy()
     mnok_columns = ['Revenue', 'Cost', 'Profit', 'Revenue/Employee (NOK)', 
                     'Profit/Employee (NOK)', 'Cost/Employee (NOK)']
     
@@ -18,22 +32,38 @@ def create_company_treemap(df, metrics):
         'Profit': ['Profit', 'Profit/Employee (NOK)', 'Profit Margin (%)']
     }
 
-    metric_type = st.radio('Select Analysis Type:', list(metric_options.keys()))
-    metric = st.selectbox('Select Metric:', metric_options[metric_type])
+    metric_type = st.radio('Select Analysis Type:', list(metric_options.keys()), key="treemap_metric_type")
+    metric = st.selectbox('Select Metric:', metric_options[metric_type], key="treemap_metric")
     
     # Prepare data for treemap
     treemap_data = mnok_metrics.copy()
-    treemap_data['Company'] = df['Company']
+    treemap_data['Company'] = df_filtered['Company']
+    
+    # Handle negative values for treemap visualization
+    if metric in ['Profit', 'Profit/Employee (NOK)']:
+        negative_count = (treemap_data[metric] < 0).sum()
+        if negative_count > 0:
+            st.warning(f"⚠️ {negative_count} companies have negative {metric}. Using absolute values for treemap sizing.")
+            treemap_data[f'{metric}_display'] = treemap_data[metric].abs()
+            display_metric = f'{metric}_display'
+        else:
+            display_metric = metric
+    else:
+        display_metric = metric
     
     # Calculate percentage of total
-    total_value = treemap_data[metric].sum()
-    treemap_data['percentage'] = (treemap_data[metric] / total_value * 100).round(1)
+    total_value = treemap_data[display_metric].sum()
+    treemap_data['percentage'] = (treemap_data[display_metric] / total_value * 100).round(1)
+    
+    # Single year treemap (simplified)
+    path = ['Company']
+    title = f'{metric} Distribution by Company ({selected_year})'
     
     fig = px.treemap(
         treemap_data,
-        values=metric,
-        path=['Company'],
-        title=f'{metric} Distribution by Company',
+        values=display_metric,
+        path=path,
+        title=title,
         custom_data=['percentage'] + mnok_metrics.columns.tolist()
     )
     
@@ -55,6 +85,7 @@ def create_company_treemap(df, metrics):
     # Adjust text template based on metric type
     text_template = '%{label}<br>%{value:.1f}%' if metric == 'Profit Margin (%)' else '%{label}<br>%{value:.1f} MNOK'
     
+    # Configure text display (single year only)
     fig.update_traces(
         hovertemplate=hover_template,
         texttemplate=text_template,

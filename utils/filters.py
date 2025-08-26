@@ -11,19 +11,19 @@ def apply_filters(df):
     st.sidebar.header('Filters')
 
     # Company multi-selector
-    companies = sorted(df['Company'].unique().tolist())
+    companies = sorted(df['Company'].dropna().unique().tolist())
     selected_companies = st.sidebar.multiselect('Companies', companies)
 
     # Region filter
-    regions = ['All'] + sorted(df['Region'].unique().tolist())
+    regions = ['All'] + sorted(df['Region'].dropna().unique().tolist())
     selected_region = st.sidebar.selectbox('Region', regions)
 
     # Location filter - dynamic based on selected region
     if selected_region != 'All':
-        location_options = sorted(df[df['Region'] == selected_region]['Location'].unique().tolist())
+        location_options = sorted(df[df['Region'] == selected_region]['Location'].dropna().unique().tolist())
         locations = ['All'] + location_options
     else:
-        locations = ['All'] + sorted(df['Location'].unique().tolist())
+        locations = ['All'] + sorted(df['Location'].dropna().unique().tolist())
     
     selected_location = st.sidebar.selectbox('Location', locations)
 

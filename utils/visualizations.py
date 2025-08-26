@@ -2,37 +2,198 @@
 
 import plotly.graph_objects as go
 import streamlit as st
+import pandas as pd
 
 def create_visualization(metrics, df):
-   st.header('Visualization')
+   # Metric selector (single dropdown, profit margin first)
+   metric_options = [
+       'Profit Margin (%)',
+       'Profit', 
+       'Profit/Employee (NOK)',
+       'Revenue',
+       'Revenue/Employee (NOK)',
+       'Cost',
+       'Cost/Employee (NOK)',
+       'Employees'
+   ]
+   
+   metric = st.selectbox('Select Metric:', metric_options)
 
-   metric_options = {
-       'Revenue Analysis': ['Revenue', 'Revenue/Employee (NOK)'],
-       'Cost Analysis': ['Cost', 'Cost/Employee (NOK)'],
-       'Profit Analysis': ['Profit', 'Profit/Employee (NOK)', 'Profit Margin (%)']
-   }
+   # Year selector
+   available_years = sorted(df['Revenue year'].unique().tolist())
+   if len(available_years) > 1:
+       year_options = [str(year) for year in available_years] + ['Average', 'Combined']
+       year_selection = st.radio('Select Year View:', year_options, horizontal=True)
+   else:
+       year_selection = str(available_years[0])
+   
+   # Company limit slider
+   num_companies = st.slider('Number of companies to display:', min_value=5, max_value=1000, value=10)
 
-   metric_type = st.radio('Select Analysis Type:', list(metric_options.keys()))
-   metric = st.selectbox('Select Metric:', metric_options[metric_type])
+   # Calculate weighted averages for each company
+   def calculate_weighted_average(company_data, metric):
+       """Calculate weighted average based on metric type"""
+       if metric in ['Profit Margin (%)']:
+           # For ratios: calculate total profit / total revenue
+           total_profit = company_data['Profit'].sum()
+           total_revenue = company_data['Revenue'].sum()
+           if total_revenue > 0:
+               return (total_profit / total_revenue) * 100
+           return 0
+       elif metric.endswith('/Employee (NOK)'):
+           # For per-employee metrics: total metric / total employees
+           base_metric = metric.replace('/Employee (NOK)', '')
+           total_metric = company_data[base_metric].sum()
+           total_employees = company_data['Employees'].sum()
+           if total_employees > 0:
+               return total_metric / total_employees
+           return 0
+       else:
+           # For absolute values: simple mean
+           return company_data[metric].mean()
+
+   # Filter data based on year selection
+   if year_selection == 'Average':
+       # Calculate weighted averages and take top N
+       company_groups = df.groupby('Company')
+       weighted_averages = {}
+       
+       for company, group in company_groups:
+           weighted_averages[company] = calculate_weighted_average(group, metric)
+       
+       # Sort and take top N
+       company_avg_series = pd.Series(weighted_averages)
+       top_companies = company_avg_series.nlargest(num_companies)
+       
+       # Create visualization data
+       df_viz = pd.DataFrame({
+           'Company': top_companies.index,
+           'Value': top_companies.values
+       })
+       
+   elif year_selection == 'Combined':
+       # Calculate weighted averages for sorting
+       company_groups = df.groupby('Company')
+       weighted_averages = {}
+       
+       for company, group in company_groups:
+           weighted_averages[company] = calculate_weighted_average(group, metric)
+       
+       # Sort and take top N companies
+       company_avg_series = pd.Series(weighted_averages)
+       top_companies_sorted = company_avg_series.nlargest(num_companies).index.tolist()
+       
+       # Filter to top companies only
+       df_viz = df[df['Company'].isin(top_companies_sorted)].copy()
+       metrics_viz = metrics[df['Company'].isin(top_companies_sorted)].copy()
+       
+       # Create sort mapping to maintain average-based order
+       sort_order = {company: i for i, company in enumerate(top_companies_sorted)}
+       df_viz['sort_key'] = df_viz['Company'].map(sort_order)
+       metrics_viz['sort_key'] = df_viz['sort_key']
+       
+       # Sort by the average-based order
+       df_viz = df_viz.sort_values('sort_key')
+       metrics_viz = metrics_viz.sort_values('sort_key')
+       
+       # Store weighted averages for the selected companies in sorted order
+       company_averages = company_avg_series.loc[top_companies_sorted]
+       
+   else:
+       # Single year selection
+       selected_year = int(year_selection)
+       year_mask = df['Revenue year'] == selected_year
+       df_single = df[year_mask].copy()
+       metrics_single = metrics[year_mask].copy()
+       
+       # Sort by metric and take top N
+       top_indices = metrics_single[metric].nlargest(num_companies).index
+       df_viz = df_single.loc[top_indices]
+       metrics_viz = metrics_single.loc[top_indices]
 
    fig = go.Figure()
 
-   fig.add_trace(go.Bar(
-       x=df['Company'],
-       y=metrics[metric],
-       name=metric,
-       text=metrics[metric].round(2),
-       textposition='auto',
-   ))
+   # Create visualization based on year selection
+   colors = {'2023': '#28a745', '2024': '#007bff', 'Average': '#6c757d'}  # Green, Blue, Gray
+   
+   if year_selection == 'Average':
+       # Show only weighted averages
+       fig.add_trace(go.Bar(
+           x=df_viz['Company'],
+           y=df_viz['Value'],
+           name='Average',
+           text=df_viz['Value'].round(2),
+           textposition='auto',
+           marker_color=colors['Average']
+       ))
+       
+   elif year_selection == 'Combined':
+       # Get unique years and add bars for each
+       years = sorted(df_viz['Revenue year'].unique())
+       
+       for year in years:
+           year_data = df_viz[df_viz['Revenue year'] == year]
+           year_metrics = metrics_viz[df_viz['Revenue year'] == year]
+           
+           fig.add_trace(go.Bar(
+               x=year_data['Company'],
+               y=year_metrics[metric],
+               name=f'{year}',
+               text=year_metrics[metric].round(2),
+               textposition='auto',
+               marker_color=colors.get(str(year), '#6c757d')
+           ))
+       
+       # Add Average as third bar
+       fig.add_trace(go.Bar(
+           x=company_averages.index,
+           y=company_averages.values,
+           name='Average',
+           text=company_averages.round(2),
+           textposition='auto',
+           marker_color=colors['Average']
+       ))
+   else:
+       # Single year: use consistent color
+       year_color = colors.get(year_selection, '#007bff')
+       fig.add_trace(go.Bar(
+           x=df_viz['Company'],
+           y=metrics_viz[metric],
+           name=metric,
+           text=metrics_viz[metric].round(2),
+           textposition='auto',
+           marker_color=year_color
+       ))
 
-   fig.update_layout(
-       title=f'{metric} by Company',
-       xaxis_title='Company', 
-       yaxis_title=metric,
-       height=600,
-       showlegend=False,
-       xaxis_tickangle=45
-   )
+   # Update layout based on year selection
+   if year_selection == 'Average':
+       fig.update_layout(
+           title=f'Top {num_companies} Companies: {metric} (Weighted Average)',
+           xaxis_title='Company', 
+           yaxis_title=metric,
+           height=600,
+           showlegend=False,
+           xaxis_tickangle=45
+       )
+   elif year_selection == 'Combined':
+       fig.update_layout(
+           title=f'Top {num_companies} Companies: {metric} (Sorted by Weighted Average)',
+           xaxis_title='Company', 
+           yaxis_title=metric,
+           height=600,
+           showlegend=True,
+           xaxis_tickangle=45,
+           barmode='group'  # Side-by-side bars
+       )
+   else:
+       fig.update_layout(
+           title=f'Top {num_companies} Companies: {metric} ({year_selection})',
+           xaxis_title='Company', 
+           yaxis_title=metric,
+           height=600,
+           showlegend=False,
+           xaxis_tickangle=45
+       )
 
    st.plotly_chart(fig, use_container_width=True)
 
@@ -40,15 +201,33 @@ def create_visualization(metrics, df):
    col1, col2 = st.columns(2)
 
    with col1:
-       st.metric(
-           "Highest",
-           f"{metrics[metric].max():,.2f}",
-           f"Company: {metrics[metric].idxmax()}"
-       )
+       if year_selection == 'Average':
+           highest_value = df_viz['Value'].max()
+           highest_company = df_viz.loc[df_viz['Value'].idxmax(), 'Company']
+           st.metric(
+               "Highest (displayed)",
+               f"{highest_value:,.2f}",
+               f"Company: {highest_company}"
+           )
+       else:
+           highest_value = metrics_viz[metric].max()
+           highest_company = df_viz.loc[metrics_viz[metric].idxmax(), 'Company']
+           st.metric(
+               "Highest (displayed)",
+               f"{highest_value:,.2f}",
+               f"Company: {highest_company}"
+           )
 
    with col2:
-       st.metric(
-           "Average", 
-           f"{metrics[metric].mean():,.2f}",
-           f"Total Companies: {len(metrics)}"
-       )
+       if year_selection == 'Average':
+           st.metric(
+               "Average (displayed)", 
+               f"{df_viz['Value'].mean():,.2f}",
+               f"Companies shown: {len(df_viz)}"
+           )
+       else:
+           st.metric(
+               "Average (displayed)", 
+               f"{metrics_viz[metric].mean():,.2f}",
+               f"Companies shown: {len(df_viz)}"
+           )
