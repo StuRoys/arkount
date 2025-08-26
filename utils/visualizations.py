@@ -141,13 +141,55 @@ def create_visualization(metrics, df):
    colors = {'2023': '#28a745', '2024': '#007bff', 'Average': '#6c757d'}  # Green, Blue, Gray
    
    if year_selection == 'Average':
+       # Create hover data for Average view
+       avg_hover_data = []
+       for company in df_viz['Company']:
+           company_row = df[df['Company'] == company]
+           if len(company_row) > 0:
+               row_idx = company_row.index[0]
+               avg_hover_data.append([
+                   df.loc[row_idx, 'Revenue'],  # Revenue
+                   df.loc[row_idx, 'Cost'],  # Cost  
+                   df.loc[row_idx, 'Profit'],  # Profit
+                   metrics.loc[row_idx, 'Profit Margin (%)'],  # Profit Margin
+                   df.loc[row_idx, 'Employees'],  # Employees
+                   metrics.loc[row_idx, 'Revenue/Employee (NOK)'],  # Revenue/Employee
+                   metrics.loc[row_idx, 'Profit/Employee (NOK)'],  # Profit/Employee
+                   metrics.loc[row_idx, 'Cost/Employee (NOK)']  # Cost/Employee
+               ])
+       
+       # Format text for Average view
+       if display_metric == 'Profit margin %':
+           avg_text = [f"{v:.1f}%" for v in df_viz['Value']]
+       else:
+           avg_text = [f"{v:.1f}" for v in df_viz['Value']]
+       
+       unit = '%' if display_metric == 'Profit margin %' else ''
+       avg_hover_template = f"""
+       <b>%{{x}}</b> (Weighted Average)<br>
+       <br>
+       {display_metric}: %{{y:.1f}}{unit}<br>
+       <br>
+       Revenue: %{{customdata[0]:,.0f}} NOK<br>
+       Cost: %{{customdata[1]:,.0f}} NOK<br>
+       Profit: %{{customdata[2]:,.0f}} NOK<br>
+       Profit Margin: %{{customdata[3]:.1f}}%<br>
+       Employees: %{{customdata[4]:.0f}}<br>
+       Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
+       Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
+       Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
+       <extra></extra>
+       """
+       
        # Show only weighted averages
        fig.add_trace(go.Bar(
            x=df_viz['Company'],
            y=df_viz['Value'],
            name='Average',
-           text=df_viz['Value'].round(2),
+           text=avg_text,
            textposition='auto',
+           hovertemplate=avg_hover_template,
+           customdata=avg_hover_data,
            marker_color=colors['Average']
        ))
        
@@ -179,54 +221,162 @@ def create_visualization(metrics, df):
            year_data = df_viz[df_viz['Revenue year'] == year]
            year_metrics = metrics_viz[df_viz['Revenue year'] == year]
            
+           # Create hover template data for each company
+           hover_data = []
+           for company in year_data['Company']:
+               company_row = df_viz[df_viz['Company'] == company]
+               company_metrics = metrics_viz[df_viz['Company'] == company]
+               if len(company_row) > 0:
+                   row_idx = company_row.index[0]
+                   # Get YoY change for this company if it exists
+                   yoy_change = yoy_changes.get(company, 'N/A')
+                   hover_data.append([
+                       yoy_change,  # YoY Change
+                       df_viz.loc[row_idx, 'Revenue'],  # Revenue
+                       df_viz.loc[row_idx, 'Cost'],  # Cost  
+                       df_viz.loc[row_idx, 'Profit'],  # Profit
+                       company_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
+                       df_viz.loc[row_idx, 'Employees'],  # Employees
+                       company_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
+                       company_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
+                       company_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
+                   ])
+           
+           # Create hover template
+           unit = '%' if display_metric == 'Profit margin %' else ''
+           hover_template = f"""
+           <b>%{{x}}</b><br>
+           Year: %{{fullData.name}}<br>
+           <br>
+           {display_metric}: %{{y:.1f}}{unit}<br>
+           YoY Change: %{{customdata[0]}}<br>
+           <br>
+           Revenue: %{{customdata[1]:,.0f}} NOK<br>
+           Cost: %{{customdata[2]:,.0f}} NOK<br>
+           Profit: %{{customdata[3]:,.0f}} NOK<br>
+           Profit Margin: %{{customdata[4]:.1f}}%<br>
+           Employees: %{{customdata[5]:.0f}}<br>
+           Revenue/Employee: %{{customdata[6]:,.0f}} NOK<br>
+           Profit/Employee: %{{customdata[7]:,.0f}} NOK<br>
+           Cost/Employee: %{{customdata[8]:,.0f}} NOK<br>
+           <extra></extra>
+           """
+           
            fig.add_trace(go.Bar(
                x=year_data['Company'],
                y=year_metrics[metric],
                name=f'{year}',
-               text=year_metrics[metric].round(1),
-               textposition='auto',
+               text='',  # No text on bars
+               textposition='none',
+               hovertemplate=hover_template,
+               customdata=hover_data,
                marker_color=colors.get(str(year), '#6c757d')
            ))
        
-       # Add YoY change annotations above 2024 bars
-       if 2024 in years:
-           year_2024_data = df_viz[df_viz['Revenue year'] == 2024]
-           year_2024_metrics = metrics_viz[df_viz['Revenue year'] == 2024]
-           
-           for i, company in enumerate(year_2024_data['Company']):
-               yoy_text = yoy_changes.get(company, '')
-               if yoy_text:
-                   company_value = year_2024_metrics[year_2024_data['Company'] == company][metric].values[0]
-                   fig.add_annotation(
-                       x=company,
-                       y=company_value,
-                       text=yoy_text,
-                       showarrow=False,
-                       yshift=20,  # Position above the bar
-                       font=dict(size=10, color='black'),
-                       bgcolor='rgba(255, 255, 255, 0.8)',
-                       bordercolor='gray',
-                       borderwidth=1
-                   )
-       
        # Add Average as third bar
+       # Create hover data for average bars
+       avg_hover_data = []
+       for company in company_averages.index:
+           company_row = df_viz[df_viz['Company'] == company]
+           company_metrics = metrics_viz[df_viz['Company'] == company]
+           if len(company_row) > 0:
+               row_idx = company_row.index[0]
+               avg_hover_data.append([
+                   df_viz.loc[row_idx, 'Revenue'],  # Revenue
+                   df_viz.loc[row_idx, 'Cost'],  # Cost  
+                   df_viz.loc[row_idx, 'Profit'],  # Profit
+                   company_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
+                   df_viz.loc[row_idx, 'Employees'],  # Employees
+                   company_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
+                   company_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
+                   company_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
+               ])
+       
+       # Format text for Average bars
+       if display_metric == 'Profit margin %':
+           avg_text = [f"{v:.1f}%" for v in company_averages.values]
+       else:
+           avg_text = [f"{v:.1f}" for v in company_averages.values]
+       
+       unit = '%' if display_metric == 'Profit margin %' else ''
+       avg_hover_template = f"""
+       <b>%{{x}}</b> (Average)<br>
+       <br>
+       {display_metric}: %{{y:.1f}}{unit}<br>
+       <br>
+       Revenue: %{{customdata[0]:,.0f}} NOK<br>
+       Cost: %{{customdata[1]:,.0f}} NOK<br>
+       Profit: %{{customdata[2]:,.0f}} NOK<br>
+       Profit Margin: %{{customdata[3]:.1f}}%<br>
+       Employees: %{{customdata[4]:.0f}}<br>
+       Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
+       Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
+       Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
+       <extra></extra>
+       """
+       
        fig.add_trace(go.Bar(
            x=company_averages.index,
            y=company_averages.values,
            name='Average',
-           text=company_averages.round(2),
+           text=avg_text,
            textposition='auto',
+           hovertemplate=avg_hover_template,
+           customdata=avg_hover_data,
            marker_color=colors['Average']
        ))
    else:
+       # Single year: create hover data
+       single_hover_data = []
+       for company in df_viz['Company']:
+           company_row = df_viz[df_viz['Company'] == company]
+           company_metrics = metrics_viz[df_viz['Company'] == company]
+           if len(company_row) > 0:
+               row_idx = company_row.index[0]
+               single_hover_data.append([
+                   df_viz.loc[row_idx, 'Revenue'],  # Revenue
+                   df_viz.loc[row_idx, 'Cost'],  # Cost  
+                   df_viz.loc[row_idx, 'Profit'],  # Profit
+                   company_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
+                   df_viz.loc[row_idx, 'Employees'],  # Employees
+                   company_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
+                   company_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
+                   company_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
+               ])
+       
+       # Format text for single year view
+       if display_metric == 'Profit margin %':
+           single_text = [f"{v:.1f}%" for v in metrics_viz[metric]]
+       else:
+           single_text = [f"{v:.1f}" for v in metrics_viz[metric]]
+       
+       unit = '%' if display_metric == 'Profit margin %' else ''
+       single_hover_template = f"""
+       <b>%{{x}}</b> ({year_selection})<br>
+       <br>
+       {display_metric}: %{{y:.1f}}{unit}<br>
+       <br>
+       Revenue: %{{customdata[0]:,.0f}} NOK<br>
+       Cost: %{{customdata[1]:,.0f}} NOK<br>
+       Profit: %{{customdata[2]:,.0f}} NOK<br>
+       Profit Margin: %{{customdata[3]:.1f}}%<br>
+       Employees: %{{customdata[4]:.0f}}<br>
+       Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
+       Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
+       Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
+       <extra></extra>
+       """
+       
        # Single year: use consistent color
        year_color = colors.get(year_selection, '#007bff')
        fig.add_trace(go.Bar(
            x=df_viz['Company'],
            y=metrics_viz[metric],
            name=display_metric,
-           text=metrics_viz[metric].round(2),
+           text=single_text,
            textposition='auto',
+           hovertemplate=single_hover_template,
+           customdata=single_hover_data,
            marker_color=year_color
        ))
 
