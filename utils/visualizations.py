@@ -5,492 +5,616 @@ import streamlit as st
 import pandas as pd
 
 def create_visualization(metrics, df):
-   # Create metric name mappings
-   metric_display_to_data = {
-       'Profit margin %': 'Profit Margin (%)',
-       'Profit/employee': 'Profit/Employee (NOK)',
-       'Profit total': 'Profit',
-       'Revenue/employee': 'Revenue/Employee (NOK)',
-       'Revenue total': 'Revenue',
-       'Cost/employee': 'Cost/Employee (NOK)',
-       'Cost total': 'Cost',
-       'Employees': 'Employees'
-   }
-   
-   # Display options with new naming
-   metric_options = [
-       'Profit margin %',
-       'Profit/employee', 
-       'Profit total',
-       'Revenue/employee',
-       'Revenue total',
-       'Cost/employee',
-       'Cost total',
-       'Employees'
-   ]
-   
-   # Side-by-side layout for selectors
-   col1, col2 = st.columns(2)
-   
-   with col1:
-       display_metric = st.selectbox('Select Metric:', metric_options)
-   
-   with col2:
-       # Year selector with 2024 first
-       available_years = sorted(df['Revenue year'].unique().tolist(), reverse=True)  # Descending order
-       if len(available_years) > 1:
-           year_options = [str(year) for year in available_years] + ['Average', 'Combined']
-           year_selection = st.radio('Select Year View:', year_options, horizontal=True)
-       else:
-           year_selection = str(available_years[0])
-   
-   # Get actual metric name for data operations
-   metric = metric_display_to_data[display_metric]
-   
-   # Company limit slider with min=1 and dynamic max
-   total_companies = df['Company'].nunique()
-   num_companies = st.slider('Number of companies to display:', min_value=1, max_value=total_companies, value=min(10, total_companies))
+  # Create metric name mappings
+  metric_display_to_data = {
+      'Profit margin %': 'Profit Margin (%)',
+      'Profit/employee': 'Profit/Employee (NOK)',
+      'Profit total': 'Profit',
+      'Revenue/employee': 'Revenue/Employee (NOK)',
+      'Revenue total': 'Revenue',
+      'Cost/employee': 'Cost/Employee (NOK)',
+      'Cost total': 'Cost',
+      'Employees': 'Employees'
+  }
+  
+  # Display options with new naming
+  metric_options = [
+      'Profit margin %',
+      'Profit/employee', 
+      'Profit total',
+      'Revenue/employee',
+      'Revenue total',
+      'Cost/employee',
+      'Cost total',
+      'Employees'
+  ]
+  
+  # Side-by-side layout for selectors
+  col1, col2 = st.columns(2)
+  
+  with col1:
+      display_metric = st.selectbox('Select Metric:', metric_options)
+  
+  with col2:
+      # Year selector with 2024 first
+      available_years = sorted(df['Revenue year'].unique().tolist(), reverse=True)  # Descending order
+      if len(available_years) > 1:
+          year_options = [str(year) for year in available_years] + ['Average', 'Combined']
+          year_selection = st.radio('Select Year View:', year_options, horizontal=True)
+      else:
+          year_selection = str(available_years[0])
+  
+  # Get actual metric name for data operations
+  metric = metric_display_to_data[display_metric]
+  
+  # Company limit slider with min=1 and dynamic max
+  total_companies = df['Company'].nunique()
+  num_companies = st.slider('Number of companies to display:', min_value=1, max_value=total_companies, value=min(10, total_companies))
 
-   # Calculate weighted averages for each company
-   def calculate_weighted_average(company_data, metric):
-       """Calculate weighted average based on metric type"""
-       if metric in ['Profit Margin (%)', 'Profit margin %']:
-           # For ratios: calculate total profit / total revenue
-           total_profit = company_data['Profit'].sum()
-           total_revenue = company_data['Revenue'].sum()
-           if total_revenue > 0:
-               return (total_profit / total_revenue) * 100
-           return 0
-       elif metric.endswith('/Employee (NOK)') or metric.endswith('/employee'):
-           # For per-employee metrics: total metric / total employees
-           if metric.endswith('/Employee (NOK)'):
-               base_metric = metric.replace('/Employee (NOK)', '')
-           else:
-               base_metric = metric.replace('/employee', '').capitalize()
-           total_metric = company_data[base_metric].sum()
-           total_employees = company_data['Employees'].sum()
-           if total_employees > 0:
-               return total_metric / total_employees
-           return 0
-       else:
-           # For absolute values: simple mean
-           return company_data[metric].mean()
+  # Calculate weighted averages for each company
+  def calculate_weighted_average(company_data, metric):
+      """Calculate weighted average based on metric type"""
+      if metric in ['Profit Margin (%)', 'Profit margin %']:
+          # For ratios: calculate total profit / total revenue
+          total_profit = company_data['Profit'].sum()
+          total_revenue = company_data['Revenue'].sum()
+          if total_revenue > 0:
+              return (total_profit / total_revenue) * 100
+          return 0
+      elif metric.endswith('/Employee (NOK)') or metric.endswith('/employee'):
+          # For per-employee metrics: total metric / total employees
+          if metric.endswith('/Employee (NOK)'):
+              base_metric = metric.replace('/Employee (NOK)', '')
+          else:
+              base_metric = metric.replace('/employee', '').capitalize()
+          total_metric = company_data[base_metric].sum()
+          total_employees = company_data['Employees'].sum()
+          if total_employees > 0:
+              return total_metric / total_employees
+          return 0
+      else:
+          # For absolute values: simple mean
+          return company_data[metric].mean()
 
-   # Filter data based on year selection
-   if year_selection == 'Average':
-       # Calculate weighted averages and take top N
-       company_groups = df.groupby('Company')
-       weighted_averages = {}
-       
-       for company, group in company_groups:
-           weighted_averages[company] = calculate_weighted_average(group, metric)
-       
-       # Sort and take top N
-       company_avg_series = pd.Series(weighted_averages)
-       top_companies = company_avg_series.nlargest(num_companies)
-       
-       # Create visualization data
-       df_viz = pd.DataFrame({
-           'Company': top_companies.index,
-           'Value': top_companies.values
-       })
-       
-   elif year_selection == 'Combined':
-       # Calculate weighted averages for sorting
-       company_groups = df.groupby('Company')
-       weighted_averages = {}
-       
-       for company, group in company_groups:
-           weighted_averages[company] = calculate_weighted_average(group, metric)
-       
-       # Sort and take top N companies
-       company_avg_series = pd.Series(weighted_averages)
-       top_companies_sorted = company_avg_series.nlargest(num_companies).index.tolist()
-       
-       # Filter to top companies only
-       df_viz = df[df['Company'].isin(top_companies_sorted)].copy()
-       metrics_viz = metrics[df['Company'].isin(top_companies_sorted)].copy()
-       
-       # Create sort mapping to maintain average-based order
-       sort_order = {company: i for i, company in enumerate(top_companies_sorted)}
-       df_viz['sort_key'] = df_viz['Company'].map(sort_order)
-       metrics_viz['sort_key'] = df_viz['sort_key']
-       
-       # Sort by the average-based order
-       df_viz = df_viz.sort_values('sort_key')
-       metrics_viz = metrics_viz.sort_values('sort_key')
-       
-       # Store weighted averages for the selected companies in sorted order
-       company_averages = company_avg_series.loc[top_companies_sorted]
-       
-   else:
-       # Single year selection
-       selected_year = int(year_selection)
-       year_mask = df['Revenue year'] == selected_year
-       df_single = df[year_mask].copy()
-       metrics_single = metrics[year_mask].copy()
-       
-       # Sort by metric and take top N
-       top_indices = metrics_single[metric].nlargest(num_companies).index
-       df_viz = df_single.loc[top_indices]
-       metrics_viz = metrics_single.loc[top_indices]
+  # Filter data based on year selection
+  if year_selection == 'Average':
+      # Calculate weighted averages and take top N
+      company_groups = df.groupby('Company')
+      weighted_averages = {}
+      
+      for company, group in company_groups:
+          weighted_averages[company] = calculate_weighted_average(group, metric)
+      
+      # Sort and take top N
+      company_avg_series = pd.Series(weighted_averages)
+      top_companies = company_avg_series.nlargest(num_companies)
+      
+      # Create visualization data
+      df_viz = pd.DataFrame({
+          'Company': top_companies.index,
+          'Value': top_companies.values
+      })
+      
+  elif year_selection == 'Combined':
+      # Calculate weighted averages for sorting
+      company_groups = df.groupby('Company')
+      weighted_averages = {}
+      
+      for company, group in company_groups:
+          weighted_averages[company] = calculate_weighted_average(group, metric)
+      
+      # Sort and take top N companies
+      company_avg_series = pd.Series(weighted_averages)
+      top_companies_sorted = company_avg_series.nlargest(num_companies).index.tolist()
+      
+      # Filter to top companies only
+      df_viz = df[df['Company'].isin(top_companies_sorted)].copy()
+      metrics_viz = metrics[df['Company'].isin(top_companies_sorted)].copy()
+      
+      # Create sort mapping to maintain average-based order
+      sort_order = {company: i for i, company in enumerate(top_companies_sorted)}
+      df_viz['sort_key'] = df_viz['Company'].map(sort_order)
+      metrics_viz['sort_key'] = df_viz['sort_key']
+      
+      # Sort by the average-based order
+      df_viz = df_viz.sort_values('sort_key')
+      metrics_viz = metrics_viz.sort_values('sort_key')
+      
+      # Store weighted averages for the selected companies in sorted order
+      company_averages = company_avg_series.loc[top_companies_sorted]
+      
+  else:
+      # Single year selection
+      selected_year = int(year_selection)
+      year_mask = df['Revenue year'] == selected_year
+      df_single = df[year_mask].copy()
+      metrics_single = metrics[year_mask].copy()
+      
+      # Sort by metric and take top N
+      top_indices = metrics_single[metric].nlargest(num_companies).index
+      df_viz = df_single.loc[top_indices]
+      metrics_viz = metrics_single.loc[top_indices]
 
-   fig = go.Figure()
+  fig = go.Figure()
 
-   # Create visualization based on year selection
-   colors = {'2023': '#28a745', '2024': '#007bff', 'Average': '#6c757d'}  # Green, Blue, Gray
-   
-   if year_selection == 'Average':
-       # Create hover data for Average view using weighted averages
-       avg_hover_data = []
-       for company in df_viz['Company']:
-           company_data = df[df['Company'] == company]
-           if len(company_data) > 0:
-               # Calculate weighted averages for this company
-               weights = company_data['Employees']
-               total_weight = weights.sum()
-               
-               if total_weight > 0:
-                   avg_revenue = (company_data['Revenue'] * weights).sum() / total_weight
-                   avg_cost = (company_data['Cost'] * weights).sum() / total_weight
-                   avg_profit = avg_revenue - avg_cost
-                   avg_profit_margin = (avg_profit / avg_revenue * 100) if avg_revenue != 0 else 0
-                   avg_employees = weights.mean()  # Average employee count
-                   avg_rev_per_emp = avg_revenue / avg_employees if avg_employees != 0 else 0
-                   avg_profit_per_emp = avg_profit / avg_employees if avg_employees != 0 else 0
-                   avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
-               else:
-                   # Fallback to simple averages if no employee data
-                   avg_revenue = company_data['Revenue'].mean()
-                   avg_cost = company_data['Cost'].mean() 
-                   avg_profit = company_data['Profit'].mean()
-                   company_metrics = metrics[metrics.index.isin(company_data.index)]
-                   avg_profit_margin = company_metrics['Profit Margin (%)'].mean()
-                   avg_employees = company_data['Employees'].mean()
-                   avg_rev_per_emp = company_metrics['Revenue/Employee (NOK)'].mean()
-                   avg_profit_per_emp = company_metrics['Profit/Employee (NOK)'].mean()
-                   avg_cost_per_emp = company_metrics['Cost/Employee (NOK)'].mean()
-               
-               avg_hover_data.append([
-                   avg_revenue,  # Revenue
-                   avg_cost,  # Cost  
-                   avg_profit,  # Profit
-                   avg_profit_margin,  # Profit Margin
-                   avg_employees,  # Employees
-                   avg_rev_per_emp,  # Revenue/Employee
-                   avg_profit_per_emp,  # Profit/Employee
-                   avg_cost_per_emp  # Cost/Employee
-               ])
-       
-       # Format text for Average view
-       if display_metric == 'Profit margin %':
-           avg_text = [f"{v:.1f}%" for v in df_viz['Value']]
-       else:
-           avg_text = [f"{v:.1f}" for v in df_viz['Value']]
-       
-       unit = '%' if display_metric == 'Profit margin %' else ''
-       avg_hover_template = f"""
-       <b>%{{x}}</b> (Weighted Average)<br>
-       <br>
-       {display_metric}: %{{y:.1f}}{unit}<br>
-       <br>
-       Revenue: %{{customdata[0]:,.0f}} NOK<br>
-       Cost: %{{customdata[1]:,.0f}} NOK<br>
-       Profit: %{{customdata[2]:,.0f}} NOK<br>
-       Profit Margin: %{{customdata[3]:.1f}}%<br>
-       Employees: %{{customdata[4]:.0f}}<br>
-       Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
-       Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
-       Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
-       <extra></extra>
-       """
-       
-       # Show only weighted averages
-       fig.add_trace(go.Bar(
-           x=df_viz['Company'],
-           y=df_viz['Value'],
-           name='Average',
-           text=avg_text,
-           textposition='auto',
-           hovertemplate=avg_hover_template,
-           customdata=avg_hover_data,
-           marker_color=colors['Average']
-       ))
-       
-   elif year_selection == 'Combined':
-       # Calculate YoY changes for each company
-       yoy_changes = {}
-       for company in top_companies_sorted:
-           company_data = df_viz[df_viz['Company'] == company]
-           if len(company_data) >= 2:  # Has both years
-               val_2024 = metrics_viz[(df_viz['Company'] == company) & 
-                                      (df_viz['Revenue year'] == 2024)][metric].values
-               val_2023 = metrics_viz[(df_viz['Company'] == company) & 
-                                      (df_viz['Revenue year'] == 2023)][metric].values
-               if len(val_2023) > 0 and len(val_2024) > 0:
-                   if display_metric == 'Profit margin %':
-                       # For profit margin, use absolute difference (percentage points)
-                       change = val_2024[0] - val_2023[0]
-                       yoy_changes[company] = f"{change:+.1f}pp"
-                   else:
-                       # For other metrics, use percentage change
-                       if val_2023[0] != 0:
-                           change = ((val_2024[0] - val_2023[0]) / val_2023[0]) * 100
-                           yoy_changes[company] = f"{change:+.1f}%"
-       
-       # Get unique years in descending order (2024, 2023)
-       years = sorted(df_viz['Revenue year'].unique(), reverse=True)
-       
-       for year in years:
-           year_data = df_viz[df_viz['Revenue year'] == year]
-           year_metrics = metrics_viz[df_viz['Revenue year'] == year]
-           
-           # Create hover template data for each company
-           hover_data = []
-           for company in year_data['Company']:
-               # Filter by both company AND year to get correct data
-               company_year_row = df_viz[(df_viz['Company'] == company) & (df_viz['Revenue year'] == year)]
-               company_year_metrics = metrics_viz[(df_viz['Company'] == company) & (df_viz['Revenue year'] == year)]
-               if len(company_year_row) > 0:
-                   row_idx = company_year_row.index[0]
-                   # Get YoY change for this company if it exists
-                   yoy_change = yoy_changes.get(company, 'N/A')
-                   hover_data.append([
-                       yoy_change,  # YoY Change
-                       df_viz.loc[row_idx, 'Revenue'],  # Revenue
-                       df_viz.loc[row_idx, 'Cost'],  # Cost  
-                       df_viz.loc[row_idx, 'Profit'],  # Profit
-                       company_year_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
-                       df_viz.loc[row_idx, 'Employees'],  # Employees
-                       company_year_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
-                       company_year_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
-                       company_year_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
-                   ])
-           
-           # Create hover template
-           unit = '%' if display_metric == 'Profit margin %' else ''
-           hover_template = f"""
-           <b>%{{x}}</b><br>
-           Year: %{{fullData.name}}<br>
-           <br>
-           {display_metric}: %{{y:.1f}}{unit}<br>
-           YoY Change: %{{customdata[0]}}<br>
-           <br>
-           Revenue: %{{customdata[1]:,.0f}} NOK<br>
-           Cost: %{{customdata[2]:,.0f}} NOK<br>
-           Profit: %{{customdata[3]:,.0f}} NOK<br>
-           Profit Margin: %{{customdata[4]:.1f}}%<br>
-           Employees: %{{customdata[5]:.0f}}<br>
-           Revenue/Employee: %{{customdata[6]:,.0f}} NOK<br>
-           Profit/Employee: %{{customdata[7]:,.0f}} NOK<br>
-           Cost/Employee: %{{customdata[8]:,.0f}} NOK<br>
-           <extra></extra>
-           """
-           
-           fig.add_trace(go.Bar(
-               x=year_data['Company'],
-               y=year_metrics[metric],
-               name=f'{year}',
-               text='',  # No text on bars
-               textposition='none',
-               hovertemplate=hover_template,
-               customdata=hover_data,
-               marker_color=colors.get(str(year), '#6c757d')
-           ))
-       
-       # Add Average as third bar
-       # Create hover data for average bars using weighted averages
-       avg_hover_data = []
-       for company in company_averages.index:
-           company_data = df[df['Company'] == company]
-           if len(company_data) > 0:
-               # Calculate weighted averages for this company
-               weights = company_data['Employees']
-               total_weight = weights.sum()
-               
-               if total_weight > 0:
-                   avg_revenue = (company_data['Revenue'] * weights).sum() / total_weight
-                   avg_cost = (company_data['Cost'] * weights).sum() / total_weight
-                   avg_profit = avg_revenue - avg_cost
-                   avg_profit_margin = (avg_profit / avg_revenue * 100) if avg_revenue != 0 else 0
-                   avg_employees = weights.mean()  # Average employee count
-                   avg_rev_per_emp = avg_revenue / avg_employees if avg_employees != 0 else 0
-                   avg_profit_per_emp = avg_profit / avg_employees if avg_employees != 0 else 0
-                   avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
-               else:
-                   # Fallback to simple averages if no employee data
-                   avg_revenue = company_data['Revenue'].mean()
-                   avg_cost = company_data['Cost'].mean() 
-                   avg_profit = company_data['Profit'].mean()
-                   company_metrics = metrics[metrics.index.isin(company_data.index)]
-                   avg_profit_margin = company_metrics['Profit Margin (%)'].mean()
-                   avg_employees = company_data['Employees'].mean()
-                   avg_rev_per_emp = company_metrics['Revenue/Employee (NOK)'].mean()
-                   avg_profit_per_emp = company_metrics['Profit/Employee (NOK)'].mean()
-                   avg_cost_per_emp = company_metrics['Cost/Employee (NOK)'].mean()
-               
-               avg_hover_data.append([
-                   avg_revenue,  # Revenue
-                   avg_cost,  # Cost  
-                   avg_profit,  # Profit
-                   avg_profit_margin,  # Profit Margin
-                   avg_employees,  # Employees
-                   avg_rev_per_emp,  # Revenue/Employee
-                   avg_profit_per_emp,  # Profit/Employee
-                   avg_cost_per_emp  # Cost/Employee
-               ])
-       
-       # Format text for Average bars
-       if display_metric == 'Profit margin %':
-           avg_text = [f"{v:.1f}%" for v in company_averages.values]
-       else:
-           avg_text = [f"{v:.1f}" for v in company_averages.values]
-       
-       unit = '%' if display_metric == 'Profit margin %' else ''
-       avg_hover_template = f"""
-       <b>%{{x}}</b> (Average)<br>
-       <br>
-       {display_metric}: %{{y:.1f}}{unit}<br>
-       <br>
-       Revenue: %{{customdata[0]:,.0f}} NOK<br>
-       Cost: %{{customdata[1]:,.0f}} NOK<br>
-       Profit: %{{customdata[2]:,.0f}} NOK<br>
-       Profit Margin: %{{customdata[3]:.1f}}%<br>
-       Employees: %{{customdata[4]:.0f}}<br>
-       Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
-       Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
-       Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
-       <extra></extra>
-       """
-       
-       fig.add_trace(go.Bar(
-           x=company_averages.index,
-           y=company_averages.values,
-           name='Average',
-           text=avg_text,
-           textposition='auto',
-           hovertemplate=avg_hover_template,
-           customdata=avg_hover_data,
-           marker_color=colors['Average']
-       ))
-   else:
-       # Single year: create hover data
-       single_hover_data = []
-       for company in df_viz['Company']:
-           company_row = df_viz[df_viz['Company'] == company]
-           company_metrics = metrics_viz[df_viz['Company'] == company]
-           if len(company_row) > 0:
-               row_idx = company_row.index[0]
-               single_hover_data.append([
-                   df_viz.loc[row_idx, 'Revenue'],  # Revenue
-                   df_viz.loc[row_idx, 'Cost'],  # Cost  
-                   df_viz.loc[row_idx, 'Profit'],  # Profit
-                   company_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
-                   df_viz.loc[row_idx, 'Employees'],  # Employees
-                   company_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
-                   company_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
-                   company_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
-               ])
-       
-       # Format text for single year view
-       if display_metric == 'Profit margin %':
-           single_text = [f"{v:.1f}%" for v in metrics_viz[metric]]
-       else:
-           single_text = [f"{v:.1f}" for v in metrics_viz[metric]]
-       
-       unit = '%' if display_metric == 'Profit margin %' else ''
-       single_hover_template = f"""
-       <b>%{{x}}</b> ({year_selection})<br>
-       <br>
-       {display_metric}: %{{y:.1f}}{unit}<br>
-       <br>
-       Revenue: %{{customdata[0]:,.0f}} NOK<br>
-       Cost: %{{customdata[1]:,.0f}} NOK<br>
-       Profit: %{{customdata[2]:,.0f}} NOK<br>
-       Profit Margin: %{{customdata[3]:.1f}}%<br>
-       Employees: %{{customdata[4]:.0f}}<br>
-       Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
-       Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
-       Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
-       <extra></extra>
-       """
-       
-       # Single year: use consistent color
-       year_color = colors.get(year_selection, '#007bff')
-       fig.add_trace(go.Bar(
-           x=df_viz['Company'],
-           y=metrics_viz[metric],
-           name=display_metric,
-           text=single_text,
-           textposition='auto',
-           hovertemplate=single_hover_template,
-           customdata=single_hover_data,
-           marker_color=year_color
-       ))
+  # Create visualization based on year selection
+  colors = {'2023': '#28a745', '2024': '#007bff', 'Average': '#6c757d'}  # Green, Blue, Gray
+  
+  if year_selection == 'Average':
+      # Create hover data for Average view using weighted averages
+      avg_hover_data = []
+      for company in df_viz['Company']:
+          company_data = df[df['Company'] == company]
+          if len(company_data) > 0:
+              # Calculate weighted averages for this company
+              weights = company_data['Employees']
+              total_weight = weights.sum()
+              
+              if total_weight > 0:
+                  avg_revenue = (company_data['Revenue'] * weights).sum() / total_weight
+                  avg_cost = (company_data['Cost'] * weights).sum() / total_weight
+                  avg_profit = avg_revenue - avg_cost
+                  avg_profit_margin = (avg_profit / avg_revenue * 100) if avg_revenue != 0 else 0
+                  avg_employees = weights.mean()  # Average employee count
+                  avg_rev_per_emp = avg_revenue / avg_employees if avg_employees != 0 else 0
+                  avg_profit_per_emp = avg_profit / avg_employees if avg_employees != 0 else 0
+                  avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
+              else:
+                  # Fallback to simple averages if no employee data
+                  avg_revenue = company_data['Revenue'].mean()
+                  avg_cost = company_data['Cost'].mean() 
+                  avg_profit = company_data['Profit'].mean()
+                  company_metrics = metrics[metrics.index.isin(company_data.index)]
+                  avg_profit_margin = company_metrics['Profit Margin (%)'].mean()
+                  avg_employees = company_data['Employees'].mean()
+                  avg_rev_per_emp = company_metrics['Revenue/Employee (NOK)'].mean()
+                  avg_profit_per_emp = company_metrics['Profit/Employee (NOK)'].mean()
+                  avg_cost_per_emp = company_metrics['Cost/Employee (NOK)'].mean()
+              
+              avg_hover_data.append([
+                  avg_revenue,  # Revenue
+                  avg_cost,  # Cost  
+                  avg_profit,  # Profit
+                  avg_profit_margin,  # Profit Margin
+                  avg_employees,  # Employees
+                  avg_rev_per_emp,  # Revenue/Employee
+                  avg_profit_per_emp,  # Profit/Employee
+                  avg_cost_per_emp  # Cost/Employee
+              ])
+      
+      # Format text for Average view
+      if display_metric == 'Profit margin %':
+          avg_text = [f"{v:.1f}%" for v in df_viz['Value']]
+      else:
+          avg_text = [f"{v:.1f}" for v in df_viz['Value']]
+      
+      unit = '%' if display_metric == 'Profit margin %' else ''
+      avg_hover_template = f"""
+      <b>%{{x}}</b> (Weighted Average)<br>
+      <br>
+      {display_metric}: %{{y:.1f}}{unit}<br>
+      <br>
+      Revenue: %{{customdata[0]:,.0f}} NOK<br>
+      Cost: %{{customdata[1]:,.0f}} NOK<br>
+      Profit: %{{customdata[2]:,.0f}} NOK<br>
+      Profit Margin: %{{customdata[3]:.1f}}%<br>
+      Employees: %{{customdata[4]:.0f}}<br>
+      Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
+      Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
+      Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
+      <extra></extra>
+      """
+      
+      # Show only weighted averages
+      fig.add_trace(go.Bar(
+          x=df_viz['Company'],
+          y=df_viz['Value'],
+          name='Average',
+          text=avg_text,
+          textposition='auto',
+          hovertemplate=avg_hover_template,
+          customdata=avg_hover_data,
+          marker_color=colors['Average']
+      ))
+      
+  elif year_selection == 'Combined':
+      # Calculate YoY changes for each company
+      yoy_changes = {}
+      for company in top_companies_sorted:
+          company_data = df_viz[df_viz['Company'] == company]
+          if len(company_data) >= 2:  # Has both years
+              val_2024 = metrics_viz[(df_viz['Company'] == company) & 
+                                     (df_viz['Revenue year'] == 2024)][metric].values
+              val_2023 = metrics_viz[(df_viz['Company'] == company) & 
+                                     (df_viz['Revenue year'] == 2023)][metric].values
+              if len(val_2023) > 0 and len(val_2024) > 0:
+                  if display_metric == 'Profit margin %':
+                      # For profit margin, use absolute difference (percentage points)
+                      change = val_2024[0] - val_2023[0]
+                      yoy_changes[company] = f"{change:+.1f}pp"
+                  else:
+                      # For other metrics, use percentage change
+                      if val_2023[0] != 0:
+                          change = ((val_2024[0] - val_2023[0]) / val_2023[0]) * 100
+                          yoy_changes[company] = f"{change:+.1f}%"
+      
+      # Get unique years in descending order (2024, 2023)
+      years = sorted(df_viz['Revenue year'].unique(), reverse=True)
+      
+      for year in years:
+          year_data = df_viz[df_viz['Revenue year'] == year]
+          year_metrics = metrics_viz[df_viz['Revenue year'] == year]
+          
+          # Create hover template data for each company
+          hover_data = []
+          for company in year_data['Company']:
+              # Filter by both company AND year to get correct data
+              company_year_row = df_viz[(df_viz['Company'] == company) & (df_viz['Revenue year'] == year)]
+              company_year_metrics = metrics_viz[(df_viz['Company'] == company) & (df_viz['Revenue year'] == year)]
+              if len(company_year_row) > 0:
+                  row_idx = company_year_row.index[0]
+                  # Get YoY change for this company if it exists
+                  yoy_change = yoy_changes.get(company, 'N/A')
+                  hover_data.append([
+                      yoy_change,  # YoY Change
+                      df_viz.loc[row_idx, 'Revenue'],  # Revenue
+                      df_viz.loc[row_idx, 'Cost'],  # Cost  
+                      df_viz.loc[row_idx, 'Profit'],  # Profit
+                      company_year_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
+                      df_viz.loc[row_idx, 'Employees'],  # Employees
+                      company_year_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
+                      company_year_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
+                      company_year_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
+                  ])
+          
+          # Create hover template
+          unit = '%' if display_metric == 'Profit margin %' else ''
+          hover_template = f"""
+          <b>%{{x}}</b><br>
+          Year: %{{fullData.name}}<br>
+          <br>
+          {display_metric}: %{{y:.1f}}{unit}<br>
+          YoY Change: %{{customdata[0]}}<br>
+          <br>
+          Revenue: %{{customdata[1]:,.0f}} NOK<br>
+          Cost: %{{customdata[2]:,.0f}} NOK<br>
+          Profit: %{{customdata[3]:,.0f}} NOK<br>
+          Profit Margin: %{{customdata[4]:.1f}}%<br>
+          Employees: %{{customdata[5]:.0f}}<br>
+          Revenue/Employee: %{{customdata[6]:,.0f}} NOK<br>
+          Profit/Employee: %{{customdata[7]:,.0f}} NOK<br>
+          Cost/Employee: %{{customdata[8]:,.0f}} NOK<br>
+          <extra></extra>
+          """
+          
+          fig.add_trace(go.Bar(
+              x=year_data['Company'],
+              y=year_metrics[metric],
+              name=f'{year}',
+              text='',  # No text on bars
+              textposition='none',
+              hovertemplate=hover_template,
+              customdata=hover_data,
+              marker_color=colors.get(str(year), '#6c757d')
+          ))
+      
+      # Add Average as third bar
+      # Create hover data for average bars using weighted averages
+      avg_hover_data = []
+      for company in company_averages.index:
+          company_data = df[df['Company'] == company]
+          if len(company_data) > 0:
+              # Calculate weighted averages for this company
+              weights = company_data['Employees']
+              total_weight = weights.sum()
+              
+              if total_weight > 0:
+                  avg_revenue = (company_data['Revenue'] * weights).sum() / total_weight
+                  avg_cost = (company_data['Cost'] * weights).sum() / total_weight
+                  avg_profit = avg_revenue - avg_cost
+                  avg_profit_margin = (avg_profit / avg_revenue * 100) if avg_revenue != 0 else 0
+                  avg_employees = weights.mean()  # Average employee count
+                  avg_rev_per_emp = avg_revenue / avg_employees if avg_employees != 0 else 0
+                  avg_profit_per_emp = avg_profit / avg_employees if avg_employees != 0 else 0
+                  avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
+              else:
+                  # Fallback to simple averages if no employee data
+                  avg_revenue = company_data['Revenue'].mean()
+                  avg_cost = company_data['Cost'].mean() 
+                  avg_profit = company_data['Profit'].mean()
+                  company_metrics = metrics[metrics.index.isin(company_data.index)]
+                  avg_profit_margin = company_metrics['Profit Margin (%)'].mean()
+                  avg_employees = company_data['Employees'].mean()
+                  avg_rev_per_emp = company_metrics['Revenue/Employee (NOK)'].mean()
+                  avg_profit_per_emp = company_metrics['Profit/Employee (NOK)'].mean()
+                  avg_cost_per_emp = company_metrics['Cost/Employee (NOK)'].mean()
+              
+              avg_hover_data.append([
+                  avg_revenue,  # Revenue
+                  avg_cost,  # Cost  
+                  avg_profit,  # Profit
+                  avg_profit_margin,  # Profit Margin
+                  avg_employees,  # Employees
+                  avg_rev_per_emp,  # Revenue/Employee
+                  avg_profit_per_emp,  # Profit/Employee
+                  avg_cost_per_emp  # Cost/Employee
+              ])
+      
+      # Format text for Average bars
+      if display_metric == 'Profit margin %':
+          avg_text = [f"{v:.1f}%" for v in company_averages.values]
+      else:
+          avg_text = [f"{v:.1f}" for v in company_averages.values]
+      
+      unit = '%' if display_metric == 'Profit margin %' else ''
+      avg_hover_template = f"""
+      <b>%{{x}}</b> (Average)<br>
+      <br>
+      {display_metric}: %{{y:.1f}}{unit}<br>
+      <br>
+      Revenue: %{{customdata[0]:,.0f}} NOK<br>
+      Cost: %{{customdata[1]:,.0f}} NOK<br>
+      Profit: %{{customdata[2]:,.0f}} NOK<br>
+      Profit Margin: %{{customdata[3]:.1f}}%<br>
+      Employees: %{{customdata[4]:.0f}}<br>
+      Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
+      Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
+      Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
+      <extra></extra>
+      """
+      
+      fig.add_trace(go.Bar(
+          x=company_averages.index,
+          y=company_averages.values,
+          name='Average',
+          text=avg_text,
+          textposition='auto',
+          hovertemplate=avg_hover_template,
+          customdata=avg_hover_data,
+          marker_color=colors['Average']
+      ))
+  else:
+      # Single year: create hover data
+      single_hover_data = []
+      for company in df_viz['Company']:
+          company_row = df_viz[df_viz['Company'] == company]
+          company_metrics = metrics_viz[df_viz['Company'] == company]
+          if len(company_row) > 0:
+              row_idx = company_row.index[0]
+              single_hover_data.append([
+                  df_viz.loc[row_idx, 'Revenue'],  # Revenue
+                  df_viz.loc[row_idx, 'Cost'],  # Cost  
+                  df_viz.loc[row_idx, 'Profit'],  # Profit
+                  company_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
+                  df_viz.loc[row_idx, 'Employees'],  # Employees
+                  company_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
+                  company_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
+                  company_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
+              ])
+      
+      # Format text for single year view
+      if display_metric == 'Profit margin %':
+          single_text = [f"{v:.1f}%" for v in metrics_viz[metric]]
+      else:
+          single_text = [f"{v:.1f}" for v in metrics_viz[metric]]
+      
+      unit = '%' if display_metric == 'Profit margin %' else ''
+      single_hover_template = f"""
+      <b>%{{x}}</b> ({year_selection})<br>
+      <br>
+      {display_metric}: %{{y:.1f}}{unit}<br>
+      <br>
+      Revenue: %{{customdata[0]:,.0f}} NOK<br>
+      Cost: %{{customdata[1]:,.0f}} NOK<br>
+      Profit: %{{customdata[2]:,.0f}} NOK<br>
+      Profit Margin: %{{customdata[3]:.1f}}%<br>
+      Employees: %{{customdata[4]:.0f}}<br>
+      Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
+      Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
+      Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
+      <extra></extra>
+      """
+      
+      # Single year: use consistent color
+      year_color = colors.get(year_selection, '#007bff')
+      fig.add_trace(go.Bar(
+          x=df_viz['Company'],
+          y=metrics_viz[metric],
+          name=display_metric,
+          text=single_text,
+          textposition='auto',
+          hovertemplate=single_hover_template,
+          customdata=single_hover_data,
+          marker_color=year_color
+      ))
 
-   # Update layout based on year selection
-   if year_selection == 'Average':
-       fig.update_layout(
-           title=f'Top {num_companies} Companies: {display_metric} (Weighted Average)',
-           xaxis_title='Company', 
-           yaxis_title=display_metric,
-           height=600,
-           showlegend=False,
-           xaxis_tickangle=45
-       )
-   elif year_selection == 'Combined':
-       fig.update_layout(
-           title=f'Top {num_companies} Companies: {display_metric} (Sorted by Weighted Average)',
-           xaxis_title='Company', 
-           yaxis_title=display_metric,
-           height=600,
-           showlegend=True,
-           xaxis_tickangle=45,
-           barmode='group'  # Side-by-side bars
-       )
-   else:
-       fig.update_layout(
-           title=f'Top {num_companies} Companies: {display_metric} ({year_selection})',
-           xaxis_title='Company', 
-           yaxis_title=display_metric,
-           height=600,
-           showlegend=False,
-           xaxis_tickangle=45
-       )
+  # Update layout based on year selection
+  if year_selection == 'Average':
+      fig.update_layout(
+          title=f'Top {num_companies} Companies: {display_metric} (Weighted Average)',
+          xaxis_title='Company', 
+          yaxis_title=display_metric,
+          height=600,
+          showlegend=False,
+          xaxis_tickangle=45
+      )
+  elif year_selection == 'Combined':
+      fig.update_layout(
+          title=f'Top {num_companies} Companies: {display_metric} (Sorted by Weighted Average)',
+          xaxis_title='Company', 
+          yaxis_title=display_metric,
+          height=600,
+          showlegend=True,
+          xaxis_tickangle=45,
+          barmode='group'  # Side-by-side bars
+      )
+  else:
+      fig.update_layout(
+          title=f'Top {num_companies} Companies: {display_metric} ({year_selection})',
+          xaxis_title='Company', 
+          yaxis_title=display_metric,
+          height=600,
+          showlegend=False,
+          xaxis_tickangle=45
+      )
 
-   st.plotly_chart(fig, use_container_width=True)
+  st.plotly_chart(fig, use_container_width=True)
 
-   st.subheader(f'Trend Analysis - {display_metric}')
-   col1, col2 = st.columns(2)
-
-   with col1:
-       if year_selection == 'Average':
-           highest_value = df_viz['Value'].max()
-           highest_company = df_viz.loc[df_viz['Value'].idxmax(), 'Company']
-           st.metric(
-               "Highest (displayed)",
-               f"{highest_value:,.2f}",
-               f"Company: {highest_company}"
-           )
-       else:
-           highest_value = metrics_viz[metric].max()
-           highest_company = df_viz.loc[metrics_viz[metric].idxmax(), 'Company']
-           st.metric(
-               "Highest (displayed)",
-               f"{highest_value:,.2f}",
-               f"Company: {highest_company}"
-           )
-
-   with col2:
-       if year_selection == 'Average':
-           st.metric(
-               "Average (displayed)", 
-               f"{df_viz['Value'].mean():,.2f}",
-               f"Companies shown: {len(df_viz)}"
-           )
-       else:
-           st.metric(
-               "Average (displayed)", 
-               f"{metrics_viz[metric].mean():,.2f}",
-               f"Companies shown: {len(df_viz)}"
-           )
+  st.subheader(f'Trend Analysis - {display_metric}')
+  
+  # Calculate overall metrics for ALL companies, not just displayed ones
+  available_years = sorted(df['Revenue year'].unique().tolist())
+  
+  if year_selection == 'Combined' and len(available_years) >= 2:
+      # Year-over-year analysis
+      col1, col2 = st.columns(2)
+      
+      # Calculate overall averages for each year (employee-weighted where applicable)
+      year_averages = {}
+      total_companies = {}
+      
+      for year in available_years:
+          year_data = df[df['Revenue year'] == year]
+          year_metrics = metrics[df['Revenue year'] == year]
+          
+          if metric in ['Revenue', 'Cost', 'Profit']:
+              # Employee-weighted average for monetary values
+              weights = year_data['Employees']
+              total_weight = weights.sum()
+              if total_weight > 0:
+                  year_averages[year] = (year_data[metric] * weights).sum() / total_weight
+              else:
+                  year_averages[year] = year_data[metric].mean()
+          else:
+              # Simple average for ratios and percentages
+              year_averages[year] = year_metrics[metric].mean()
+          
+          total_companies[year] = len(year_data)
+      
+      # Calculate year-over-year change
+      latest_year = max(available_years)
+      previous_year = max([y for y in available_years if y < latest_year])
+      
+      latest_avg = year_averages[latest_year]
+      previous_avg = year_averages[previous_year]
+      
+      if display_metric == 'Profit margin %':
+          # Percentage points for profit margin
+          yoy_change = latest_avg - previous_avg
+          yoy_delta = f"{yoy_change:+.1f}pp"
+      else:
+          # Percentage change for other metrics
+          if previous_avg != 0:
+              yoy_change = ((latest_avg - previous_avg) / previous_avg) * 100
+              yoy_delta = f"{yoy_change:+.1f}%"
+          else:
+              yoy_delta = "N/A"
+      
+      # Trend indicator
+      if abs(yoy_change) < 0.1:
+          trend_icon = "→"
+      elif yoy_change > 0:
+          trend_icon = "↑"
+      else:
+          trend_icon = "↓"
+      
+      with col1:
+          st.metric(
+              f"{latest_year} Industry Average",
+              f"{latest_avg:,.1f}{'%' if display_metric == 'Profit margin %' else ''}",
+              f"Companies: {total_companies[latest_year]}"
+          )
+      
+      with col2:
+          st.metric(
+              f"YoY Change ({previous_year}→{latest_year})",
+              f"{trend_icon} {yoy_delta}",
+              f"Previous: {previous_avg:.1f}{'%' if display_metric == 'Profit margin %' else ''}"
+          )
+          
+  elif year_selection == 'Average':
+      # Weighted average across all years
+      col1, col2 = st.columns(2)
+      
+      if metric in ['Revenue', 'Cost', 'Profit']:
+          # Employee-weighted average
+          weights = df['Employees']
+          total_weight = weights.sum()
+          if total_weight > 0:
+              overall_avg = (df[metric] * weights).sum() / total_weight
+          else:
+              overall_avg = df[metric].mean()
+      else:
+          # Simple average for ratios
+          overall_avg = metrics[metric].mean()
+      
+      # Calculate range across years
+      year_averages = []
+      for year in available_years:
+          year_data = df[df['Revenue year'] == year]
+          year_metrics = metrics[df['Revenue year'] == year]
+          
+          if metric in ['Revenue', 'Cost', 'Profit']:
+              weights = year_data['Employees']
+              total_weight = weights.sum()
+              if total_weight > 0:
+                  year_avg = (year_data[metric] * weights).sum() / total_weight
+              else:
+                  year_avg = year_data[metric].mean()
+          else:
+              year_avg = year_metrics[metric].mean()
+          
+          year_averages.append(year_avg)
+      
+      min_year_avg = min(year_averages)
+      max_year_avg = max(year_averages)
+      
+      with col1:
+          st.metric(
+              "Overall Average",
+              f"{overall_avg:,.1f}{'%' if display_metric == 'Profit margin %' else ''}",
+              f"All companies: {len(df)}"
+          )
+      
+      with col2:
+          st.metric(
+              "Year Range",
+              f"{min_year_avg:.1f} - {max_year_avg:.1f}{'%' if display_metric == 'Profit margin %' else ''}",
+              f"Across {len(available_years)} years"
+          )
+          
+  else:
+      # Single year analysis
+      col1, col2 = st.columns(2)
+      
+      selected_year = int(year_selection)
+      year_data = df[df['Revenue year'] == selected_year]
+      year_metrics = metrics[df['Revenue year'] == selected_year]
+      
+      if metric in ['Revenue', 'Cost', 'Profit']:
+          # Employee-weighted average
+          weights = year_data['Employees']
+          total_weight = weights.sum()
+          if total_weight > 0:
+              year_avg = (year_data[metric] * weights).sum() / total_weight
+          else:
+              year_avg = year_data[metric].mean()
+      else:
+          # Simple average for ratios
+          year_avg = year_metrics[metric].mean()
+      
+      year_median = year_metrics[metric].median()
+      
+      with col1:
+          st.metric(
+              f"{selected_year} Industry Average",
+              f"{year_avg:,.1f}{'%' if display_metric == 'Profit margin %' else ''}",
+              f"Companies: {len(year_data)}"
+          )
+      
+      with col2:
+          st.metric(
+              f"{selected_year} Median",
+              f"{year_median:,.1f}{'%' if display_metric == 'Profit margin %' else ''}",
+              f"Middle value"
+          )
