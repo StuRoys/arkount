@@ -1,5 +1,39 @@
 # ARKOUNT Dashboard Improvements - Task List
 
+## ✅ Recently Completed: Grouped Treemap for Overview Page
+
+### Objective ✅ COMPLETED
+Added a "Grouped Treemap" visualization option to the Overview page that displays aggregated data by Region, Location, or Company Size, using the same filtered dataframe as other Overview visualizations.
+
+### Implementation Completed ✅
+
+#### 1. ✅ Created `utils/treemap_overview_grouped.py`
+- ✅ Adapted logic from existing `treemap_grouped.py` 
+- ✅ Removed duplicate headers (Overview already has "Financial Overview")
+- ✅ Accepts the same `df` and `metrics` parameters as other Overview functions
+- ✅ Includes grouping type selector (Region, Location, Company Size)
+- ✅ Maintains all metric options from grouped analysis
+
+#### 2. ✅ Updated Overview Page (`main.py`)
+- ✅ Modified radio button: `["Bar Chart", "Individual Treemap", "Grouped Treemap"]`
+- ✅ Added third condition in if/else block to call new grouped treemap function
+- ✅ Imported the new `create_overview_grouped_treemap` function
+
+#### 3. ✅ Key Features Implemented
+- ✅ **Data Consistency**: Uses the same filtered data from sidebar filters
+- ✅ **Grouping Options**: Region, Location, or Company Size aggregations
+- ✅ **Metric Selection**: Same metrics as existing grouped analysis
+- ✅ **Year Support**: Handles both single and multi-year data appropriately
+- ✅ **Summary Statistics**: KPIs below treemap showing highest, average, and best performers
+
+### Benefits Achieved ✅
+- ✅ Unified visualization experience on Overview page
+- ✅ All visualizations work with same filtered dataset
+- ✅ Complete analysis options: trends (bar), individual (treemap), aggregated (grouped treemap)
+- ✅ Better user workflow - no need to navigate away for grouped views
+
+---
+
 ## Current Status
 - All trend analysis improvements have been successfully merged into main branch
 - All UI/UX improvements have been completed and merged into main branch

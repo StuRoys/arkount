@@ -8,6 +8,7 @@ from utils.filters import apply_filters
 from utils.treemap import create_company_treemap
 from utils.treemap_grouped import create_grouped_treemap
 from utils.treemap_overview import create_overview_treemap
+from utils.treemap_overview_grouped import create_overview_grouped_treemap
 from utils.description import get_info_expander_content
 
 st.set_page_config(
@@ -205,14 +206,17 @@ def overview_page(metrics, df):
     st.header("Financial Overview")
     
     # Visualization type selector
-    viz_type = st.radio("Select Visualization:", ["Bar Chart", "Treemap"], horizontal=True)
+    viz_type = st.radio("Select Visualization:", ["Company/Industry (Bar Chart)", "Company/Industry (Treemap)", "Region/Location (Treemap)"], horizontal=True)
     
-    if viz_type == "Bar Chart":
+    if viz_type == "Company/Industry (Bar Chart)":
         # Main visualization: Bar chart for year comparisons
         create_visualization(metrics, df)
-    else:
-        # Treemap visualization
+    elif viz_type == "Company/Industry (Treemap)":
+        # Individual company treemap visualization
         create_overview_treemap(metrics, df)
+    else:  # "Region/Location (Treemap)"
+        # Grouped treemap visualization
+        create_overview_grouped_treemap(df, metrics)
     
     # Display results table
     st.header('Financial Metrics')
