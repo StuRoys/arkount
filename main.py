@@ -5,8 +5,7 @@ import pandas as pd
 import os
 from utils.visualizations import create_visualization
 from utils.filters import apply_filters
-from utils.treemap import create_company_treemap
-from utils.treemap_grouped import create_grouped_treemap
+# Removed unused imports - all functionality now in overview page
 from utils.treemap_overview import create_overview_treemap
 from utils.treemap_overview_grouped import create_overview_grouped_treemap
 from utils.description import get_info_expander_content
@@ -233,34 +232,5 @@ def overview_page(metrics, df):
         'Cost/Employee (NOK)': '{:,.0f}'
     }))
 
-def individual_treemap_page(df, metrics):
-    st.header("Individual Company Analysis")
-    # Individual company treemap (single year only)
-    create_company_treemap(df, metrics)
-
-def grouped_treemap_page(df, metrics):
-    st.header("Grouped Analysis")
-    # Grouped data treemap (can handle multi-year)
-    create_grouped_treemap(df, metrics)
-
-# Create wrapper functions with unique names
-def run_overview_page():
-    return overview_page(metrics, df)
-
-def run_individual_treemap_page():
-    return individual_treemap_page(df, metrics)
-
-def run_grouped_treemap_page():
-    return grouped_treemap_page(df, metrics)
-
-# Navigation
-page = st.navigation({
-    "Analysis": [
-        st.Page(run_overview_page, title="Overview", icon="📊"),
-        st.Page(run_individual_treemap_page, title="Individual Treemap", icon="🌳"),
-        st.Page(run_grouped_treemap_page, title="Grouped Analysis", icon="📈")
-    ]
-})
-
-# Run the selected page
-page.run()
+# Run the overview page directly
+overview_page(metrics, df)
