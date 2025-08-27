@@ -202,23 +202,25 @@ df['Company (Year)'] = df['Company'] + ' (' + df['Revenue year'].astype(str) + '
 
 # Functions for each page
 def overview_page(metrics, df):
-    st.header("Arkount v2 (Aug 2025)")
+    st.title("Norwegian Architecture Accounting Stats")
     
-    # Visualization type selector
-    viz_type = st.radio("Select Visualization:", ["Company/Industry (Bar Chart)", "Company/Industry (Treemap)", "Region/Location (Treemap)"], horizontal=True)
+    # Visualization tabs
+    tab1, tab2, tab3 = st.tabs(["Bar Chart", "Treemap", "Treemap (by region)"])
     
-    if viz_type == "Company/Industry (Bar Chart)":
+    with tab1:
         # Main visualization: Bar chart for year comparisons
         create_visualization(metrics, df)
-    elif viz_type == "Company/Industry (Treemap)":
+    
+    with tab2:
         # Individual company treemap visualization
         create_overview_treemap(metrics, df)
-    else:  # "Region/Location (Treemap)"
+    
+    with tab3:
         # Grouped treemap visualization
         create_overview_grouped_treemap(df, metrics)
     
     # Display results table
-    st.header('Financial Metrics')
+    st.header('Details')
     display_metrics = metrics.copy()
     display_metrics.index = df['Company (Year)']  # Use company-year identifier
     st.dataframe(display_metrics.style.format({
