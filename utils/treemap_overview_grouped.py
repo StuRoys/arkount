@@ -50,8 +50,8 @@ def create_overview_grouped_treemap(df, metrics):
         # Year selector with 2024 first (same as individual treemap)
         available_years = sorted(df['Revenue year'].unique().tolist(), reverse=True)
         if len(available_years) > 1:
-            year_options = [str(year) for year in available_years] + ['2023+2024']
-            year_selection = st.radio('Select Year View:', year_options, horizontal=True, key='grouped_year_select')
+            year_options = [str(year) for year in available_years] + ['Average']
+            year_selection = st.selectbox('Select Year View:', year_options, key='grouped_year_select')
         else:
             year_selection = str(available_years[0])
     
@@ -101,7 +101,7 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
                 return region_data[metric].mean()
     
     # Prepare data based on year selection
-    if year_selection == '2023+2024':
+    if year_selection == 'Average':
         # Calculate weighted averages for sorting
         region_groups = df.groupby('Region')
         weighted_averages = {}
@@ -165,7 +165,7 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
     for region in treemap_df['Region']:
         region_data = df[df['Region'] == region]
         
-        if year_selection == '2023+2024':
+        if year_selection == 'Average':
             # Calculate weighted averages for hover data
             weights = region_data['Employees']
             total_weight = weights.sum()
@@ -332,7 +332,7 @@ def create_overview_location_treemap(df, metrics, metric, display_metric, year_s
                 return location_data[metric].mean()
     
     # Prepare data based on year selection
-    if year_selection == '2023+2024':
+    if year_selection == 'Average':
         # Calculate weighted averages for sorting
         location_groups = df.groupby('Location')
         weighted_averages = {}
@@ -396,7 +396,7 @@ def create_overview_location_treemap(df, metrics, metric, display_metric, year_s
     for location in treemap_df['Location']:
         location_data = df[df['Location'] == location]
         
-        if year_selection == '2023+2024':
+        if year_selection == 'Average':
             # Calculate weighted averages for hover data
             weights = location_data['Employees']
             total_weight = weights.sum()
@@ -583,7 +583,7 @@ def create_overview_company_size_treemap(df, metrics, metric, display_metric, ye
                 return size_data[metric].mean()
     
     # Prepare data based on year selection
-    if year_selection == '2023+2024':
+    if year_selection == 'Average':
         # Calculate weighted averages for sorting
         size_groups = df_with_size.groupby('Size Category')
         weighted_averages = {}
@@ -651,7 +651,7 @@ def create_overview_company_size_treemap(df, metrics, metric, display_metric, ye
     for size_cat in treemap_df['Size Category']:
         size_data = df_with_size[df_with_size['Size Category'] == size_cat]
         
-        if year_selection == '2023+2024':
+        if year_selection == 'Average':
             # Calculate weighted averages for hover data
             weights = size_data['Employees']
             total_weight = weights.sum()

@@ -54,7 +54,7 @@ def create_visualization(metrics, df):
 
             # Company limit slider with min=1 and dynamic max
             total_companies = df['Company'].nunique()
-            num_companies = st.slider('Chart count:', min_value=1, max_value=total_companies, value=min(10, total_companies))
+            num_companies = st.slider('Chart count:', min_value=0, max_value=total_companies, value=min(10, total_companies))
   
   # Calculate weighted averages for each company
   def calculate_weighted_average(company_data, metric):
@@ -455,7 +455,7 @@ def create_visualization(metrics, df):
               font=dict(size=18, color='#2c3e50')
           ),
           xaxis_title=dict(
-              text='Company',
+              text='',
               font=dict(size=14, color='#34495e')
           ), 
           yaxis_title=dict(
@@ -466,10 +466,10 @@ def create_visualization(metrics, df):
           showlegend=False,
           xaxis_tickangle=45,
           xaxis=dict(
-              tickfont=dict(size=12, color='#34495e')
+              tickfont=dict(size=14, color='#34495e')
           ),
           yaxis=dict(
-              tickfont=dict(size=12, color='#34495e'),
+              tickfont=dict(size=14, color='#34495e'),
               gridcolor='rgba(128,128,128,0.2)'
           ),
           plot_bgcolor='rgba(0,0,0,0)',
@@ -482,7 +482,7 @@ def create_visualization(metrics, df):
               font=dict(size=18, color='#2c3e50')
           ),
           xaxis_title=dict(
-              text='Company',
+              text='',
               font=dict(size=14, color='#34495e')
           ), 
           yaxis_title=dict(
@@ -494,10 +494,10 @@ def create_visualization(metrics, df):
           xaxis_tickangle=45,
           barmode='group',  # Side-by-side bars
           xaxis=dict(
-              tickfont=dict(size=12, color='#34495e')
+              tickfont=dict(size=14, color='#34495e')
           ),
           yaxis=dict(
-              tickfont=dict(size=12, color='#34495e'),
+              tickfont=dict(size=14, color='#34495e'),
               gridcolor='rgba(128,128,128,0.2)'
           ),
           plot_bgcolor='rgba(0,0,0,0)',
@@ -513,7 +513,7 @@ def create_visualization(metrics, df):
               font=dict(size=18, color='#2c3e50')
           ),
           xaxis_title=dict(
-              text='Company',
+              text='',
               font=dict(size=14, color='#34495e')
           ), 
           yaxis_title=dict(
@@ -524,10 +524,10 @@ def create_visualization(metrics, df):
           showlegend=False,
           xaxis_tickangle=45,
           xaxis=dict(
-              tickfont=dict(size=12, color='#34495e')
+              tickfont=dict(size=14, color='#34495e')
           ),
           yaxis=dict(
-              tickfont=dict(size=12, color='#34495e'),
+              tickfont=dict(size=14, color='#34495e'),
               gridcolor='rgba(128,128,128,0.2)'
           ),
           plot_bgcolor='rgba(0,0,0,0)',
