@@ -106,9 +106,16 @@ def create_overview_treemap(metrics, df):
         top_companies = company_avg_series.nlargest(num_companies)
         
         # Create treemap data
+        # Convert values to MNOK for display if needed
+        display_values = top_companies.values
+        if metric in ['Revenue', 'Cost', 'Profit']:
+            display_values = display_values / 1000000
+        elif metric in ['Revenue/Employee (NOK)', 'Cost/Employee (NOK)', 'Profit/Employee (NOK)']:
+            display_values = display_values / 1000000
+            
         treemap_df = pd.DataFrame({
             'Company': top_companies.index,
-            'Value': top_companies.values
+            'Value': display_values
         })
         
     else:
@@ -134,9 +141,16 @@ def create_overview_treemap(metrics, df):
             df_viz = df_single.loc[top_indices]
             metrics_viz = metrics_single.loc[top_indices]
             
+            # Convert values to MNOK for display if needed
+            display_values = metrics_viz[metric].values
+            if metric in ['Revenue', 'Cost', 'Profit']:
+                display_values = display_values / 1000000
+            elif metric in ['Revenue/Employee (NOK)', 'Cost/Employee (NOK)', 'Profit/Employee (NOK)']:
+                display_values = display_values / 1000000
+                
             treemap_df = pd.DataFrame({
                 'Company': df_viz['Company'].values,
-                'Value': metrics_viz[metric].values
+                'Value': display_values
             })
         else:
             st.error("No companies with positive values to display.")
@@ -174,28 +188,28 @@ def create_overview_treemap(metrics, df):
                 avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
             
             hover_data.append({
-                'Revenue': avg_revenue,
-                'Cost': avg_cost,
-                'Profit': avg_profit,
+                'Revenue': avg_revenue / 1000000,
+                'Cost': avg_cost / 1000000,
+                'Profit': avg_profit / 1000000,
                 'Profit Margin': avg_profit_margin,
                 'Employees': avg_employees,
-                'Revenue/Employee': avg_rev_per_emp,
-                'Profit/Employee': avg_profit_per_emp,
-                'Cost/Employee': avg_cost_per_emp
+                'Revenue/Employee': avg_rev_per_emp / 1000000,
+                'Profit/Employee': avg_profit_per_emp / 1000000,
+                'Cost/Employee': avg_cost_per_emp / 1000000
             })
         else:
             # Single year data
             year_data = company_data[company_data['Revenue year'] == selected_year]
             if len(year_data) > 0:
                 hover_data.append({
-                    'Revenue': year_data['Revenue'].iloc[0],
-                    'Cost': year_data['Cost'].iloc[0],
-                    'Profit': year_data['Profit'].iloc[0],
+                    'Revenue': year_data['Revenue'].iloc[0] / 1000000,
+                    'Cost': year_data['Cost'].iloc[0] / 1000000,
+                    'Profit': year_data['Profit'].iloc[0] / 1000000,
                     'Profit Margin': (year_data['Profit'].iloc[0] / year_data['Revenue'].iloc[0] * 100) if year_data['Revenue'].iloc[0] != 0 else 0,
                     'Employees': year_data['Employees'].iloc[0],
-                    'Revenue/Employee': year_data['Revenue'].iloc[0] / year_data['Employees'].iloc[0] if year_data['Employees'].iloc[0] != 0 else 0,
-                    'Profit/Employee': year_data['Profit'].iloc[0] / year_data['Employees'].iloc[0] if year_data['Employees'].iloc[0] != 0 else 0,
-                    'Cost/Employee': year_data['Cost'].iloc[0] / year_data['Employees'].iloc[0] if year_data['Employees'].iloc[0] != 0 else 0
+                    'Revenue/Employee': (year_data['Revenue'].iloc[0] / year_data['Employees'].iloc[0] / 1000000) if year_data['Employees'].iloc[0] != 0 else 0,
+                    'Profit/Employee': (year_data['Profit'].iloc[0] / year_data['Employees'].iloc[0] / 1000000) if year_data['Employees'].iloc[0] != 0 else 0,
+                    'Cost/Employee': (year_data['Cost'].iloc[0] / year_data['Employees'].iloc[0] / 1000000) if year_data['Employees'].iloc[0] != 0 else 0
                 })
     
     # Calculate percentage of total
@@ -223,19 +237,23 @@ def create_overview_treemap(metrics, df):
     {display_metric}: %{{value:.1f}}{unit}<br>
     Share of Total: %{{customdata[0]:.1f}}%<br>
     <br>
-    Revenue: %{{customdata[1]:,.0f}} NOK<br>
-    Cost: %{{customdata[2]:,.0f}} NOK<br>
-    Profit: %{{customdata[3]:,.0f}} NOK<br>
+    Revenue: %{{customdata[1]:,.1f}} MNOK<br>
+    Cost: %{{customdata[2]:,.1f}} MNOK<br>
+    Profit: %{{customdata[3]:,.1f}} MNOK<br>
     Profit Margin: %{{customdata[4]:.1f}}%<br>
     Employees: %{{customdata[5]:.0f}}<br>
-    Revenue/Employee: %{{customdata[6]:,.0f}} NOK<br>
-    Profit/Employee: %{{customdata[7]:,.0f}} NOK<br>
-    Cost/Employee: %{{customdata[8]:,.0f}} NOK
+    Revenue/Employee: %{{customdata[6]:,.2f}} MNOK<br>
+    Profit/Employee: %{{customdata[7]:,.2f}} MNOK<br>
+    Cost/Employee: %{{customdata[8]:,.2f}} MNOK
     """
     
     # Format text template
     if display_metric == 'Profit margin %':
         text_template = '%{label}<br>%{value:.1f}%'
+    elif display_metric in ['Profit total', 'Revenue total', 'Cost total']:
+        text_template = '%{label}<br>%{value:,.1f} MNOK'
+    elif display_metric in ['Profit/employee', 'Revenue/employee', 'Cost/employee']:
+        text_template = '%{label}<br>%{value:,.2f} MNOK'
     else:
         text_template = '%{label}<br>%{value:,.0f}'
     

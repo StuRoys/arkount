@@ -226,9 +226,9 @@ def overview_page(metrics, df):
     st.dataframe(display_metrics.style.format({
         'Revenue': '{:,.0f}',
         'Cost': '{:,.0f}',
-        'Profit': '{:,.0f}',
-        'Employees': '{:,.0f}',            
+        'Profit': '{:,.0f}',      
         'Profit Margin (%)': '{:.2f}%',
+        'Employees': '{:,.0f}',      
         'Revenue/Employee (NOK)': '{:,.0f}',
         'Profit/Employee (NOK)': '{:,.0f}',
         'Cost/Employee (NOK)': '{:,.0f}'

@@ -179,19 +179,23 @@ def create_visualization(metrics, df):
                   avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
               
               avg_hover_data.append([
-                  avg_revenue,  # Revenue
-                  avg_cost,  # Cost  
-                  avg_profit,  # Profit
+                  avg_revenue / 1000000,  # Revenue in MNOK
+                  avg_cost / 1000000,  # Cost in MNOK
+                  avg_profit / 1000000,  # Profit in MNOK
                   avg_profit_margin,  # Profit Margin
                   avg_employees,  # Employees
-                  avg_rev_per_emp,  # Revenue/Employee
-                  avg_profit_per_emp,  # Profit/Employee
-                  avg_cost_per_emp  # Cost/Employee
+                  avg_rev_per_emp / 1000000,  # Revenue/Employee in MNOK
+                  avg_profit_per_emp / 1000000,  # Profit/Employee in MNOK
+                  avg_cost_per_emp / 1000000  # Cost/Employee in MNOK
               ])
       
       # Format text for Average view
       if display_metric == 'Profit margin %':
           avg_text = [f"{v:.1f}%" for v in df_viz['Value']]
+      elif display_metric in ['Profit total', 'Revenue total', 'Cost total']:
+          avg_text = [f"{v/1000000:.1f} MNOK" for v in df_viz['Value']]
+      elif display_metric in ['Profit/employee', 'Revenue/employee', 'Cost/employee']:
+          avg_text = [f"{v/1000000:.2f} MNOK" for v in df_viz['Value']]
       else:
           avg_text = [f"{v:.1f}" for v in df_viz['Value']]
       
@@ -201,14 +205,14 @@ def create_visualization(metrics, df):
       <br>
       {display_metric}: %{{y:.1f}}{unit}<br>
       <br>
-      Revenue: %{{customdata[0]:,.0f}} NOK<br>
-      Cost: %{{customdata[1]:,.0f}} NOK<br>
-      Profit: %{{customdata[2]:,.0f}} NOK<br>
+      Revenue: %{{customdata[0]:,.1f}} MNOK<br>
+      Cost: %{{customdata[1]:,.1f}} MNOK<br>
+      Profit: %{{customdata[2]:,.1f}} MNOK<br>
       Profit Margin: %{{customdata[3]:.1f}}%<br>
       Employees: %{{customdata[4]:.0f}}<br>
-      Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
-      Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
-      Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
+      Revenue/Employee: %{{customdata[5]:,.2f}} MNOK<br>
+      Profit/Employee: %{{customdata[6]:,.2f}} MNOK<br>
+      Cost/Employee: %{{customdata[7]:,.2f}} MNOK<br>
       <extra></extra>
       """
       
@@ -265,19 +269,23 @@ def create_visualization(metrics, df):
                   yoy_change = yoy_changes.get(company, 'N/A')
                   hover_data.append([
                       yoy_change,  # YoY Change
-                      df_viz.loc[row_idx, 'Revenue'],  # Revenue
-                      df_viz.loc[row_idx, 'Cost'],  # Cost  
-                      df_viz.loc[row_idx, 'Profit'],  # Profit
+                      df_viz.loc[row_idx, 'Revenue'] / 1000000,  # Revenue in MNOK
+                      df_viz.loc[row_idx, 'Cost'] / 1000000,  # Cost in MNOK
+                      df_viz.loc[row_idx, 'Profit'] / 1000000,  # Profit in MNOK
                       company_year_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
                       df_viz.loc[row_idx, 'Employees'],  # Employees
-                      company_year_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
-                      company_year_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
-                      company_year_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
+                      company_year_metrics['Revenue/Employee (NOK)'].iloc[0] / 1000000,  # Revenue/Employee in MNOK
+                      company_year_metrics['Profit/Employee (NOK)'].iloc[0] / 1000000,  # Profit/Employee in MNOK
+                      company_year_metrics['Cost/Employee (NOK)'].iloc[0] / 1000000  # Cost/Employee in MNOK
                   ])
           
           # Format text for year bars
           if display_metric == 'Profit margin %':
               year_text = [f"{v:.2f}%" for v in year_metrics[metric]]
+          elif display_metric in ['Profit total', 'Revenue total', 'Cost total']:
+              year_text = [f"{v/1000000:.1f} MNOK" for v in year_metrics[metric]]
+          elif display_metric in ['Profit/employee', 'Revenue/employee', 'Cost/employee']:
+              year_text = [f"{v/1000000:.2f} MNOK" for v in year_metrics[metric]]
           else:
               year_text = [f"{v:.2f}" for v in year_metrics[metric]]
           
@@ -347,19 +355,23 @@ def create_visualization(metrics, df):
                   avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
               
               avg_hover_data.append([
-                  avg_revenue,  # Revenue
-                  avg_cost,  # Cost  
-                  avg_profit,  # Profit
+                  avg_revenue / 1000000,  # Revenue in MNOK
+                  avg_cost / 1000000,  # Cost in MNOK
+                  avg_profit / 1000000,  # Profit in MNOK
                   avg_profit_margin,  # Profit Margin
                   avg_employees,  # Employees
-                  avg_rev_per_emp,  # Revenue/Employee
-                  avg_profit_per_emp,  # Profit/Employee
-                  avg_cost_per_emp  # Cost/Employee
+                  avg_rev_per_emp / 1000000,  # Revenue/Employee in MNOK
+                  avg_profit_per_emp / 1000000,  # Profit/Employee in MNOK
+                  avg_cost_per_emp / 1000000  # Cost/Employee in MNOK
               ])
       
       # Format text for Average bars
       if display_metric == 'Profit margin %':
           avg_text = [f"{v:.1f}%" for v in company_averages.values]
+      elif display_metric in ['Profit total', 'Revenue total', 'Cost total']:
+          avg_text = [f"{v/1000000:.1f} MNOK" for v in company_averages.values]
+      elif display_metric in ['Profit/employee', 'Revenue/employee', 'Cost/employee']:
+          avg_text = [f"{v/1000000:.2f} MNOK" for v in company_averages.values]
       else:
           avg_text = [f"{v:.1f}" for v in company_averages.values]
       
@@ -369,14 +381,14 @@ def create_visualization(metrics, df):
       <br>
       {display_metric}: %{{y:.1f}}{unit}<br>
       <br>
-      Revenue: %{{customdata[0]:,.0f}} NOK<br>
-      Cost: %{{customdata[1]:,.0f}} NOK<br>
-      Profit: %{{customdata[2]:,.0f}} NOK<br>
+      Revenue: %{{customdata[0]:,.1f}} MNOK<br>
+      Cost: %{{customdata[1]:,.1f}} MNOK<br>
+      Profit: %{{customdata[2]:,.1f}} MNOK<br>
       Profit Margin: %{{customdata[3]:.1f}}%<br>
       Employees: %{{customdata[4]:.0f}}<br>
-      Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
-      Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
-      Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
+      Revenue/Employee: %{{customdata[5]:,.2f}} MNOK<br>
+      Profit/Employee: %{{customdata[6]:,.2f}} MNOK<br>
+      Cost/Employee: %{{customdata[7]:,.2f}} MNOK<br>
       <extra></extra>
       """
       
@@ -400,19 +412,23 @@ def create_visualization(metrics, df):
           if len(company_row) > 0:
               row_idx = company_row.index[0]
               single_hover_data.append([
-                  df_viz.loc[row_idx, 'Revenue'],  # Revenue
-                  df_viz.loc[row_idx, 'Cost'],  # Cost  
-                  df_viz.loc[row_idx, 'Profit'],  # Profit
+                  df_viz.loc[row_idx, 'Revenue'] / 1000000,  # Revenue in MNOK
+                  df_viz.loc[row_idx, 'Cost'] / 1000000,  # Cost in MNOK
+                  df_viz.loc[row_idx, 'Profit'] / 1000000,  # Profit in MNOK
                   company_metrics['Profit Margin (%)'].iloc[0],  # Profit Margin
                   df_viz.loc[row_idx, 'Employees'],  # Employees
-                  company_metrics['Revenue/Employee (NOK)'].iloc[0],  # Revenue/Employee
-                  company_metrics['Profit/Employee (NOK)'].iloc[0],  # Profit/Employee
-                  company_metrics['Cost/Employee (NOK)'].iloc[0]  # Cost/Employee
+                  company_metrics['Revenue/Employee (NOK)'].iloc[0] / 1000000,  # Revenue/Employee in MNOK
+                  company_metrics['Profit/Employee (NOK)'].iloc[0] / 1000000,  # Profit/Employee in MNOK
+                  company_metrics['Cost/Employee (NOK)'].iloc[0] / 1000000  # Cost/Employee in MNOK
               ])
       
       # Format text for single year view
       if display_metric == 'Profit margin %':
           single_text = [f"{v:.1f}%" for v in metrics_viz[metric]]
+      elif display_metric in ['Profit total', 'Revenue total', 'Cost total']:
+          single_text = [f"{v/1000000:.1f} MNOK" for v in metrics_viz[metric]]
+      elif display_metric in ['Profit/employee', 'Revenue/employee', 'Cost/employee']:
+          single_text = [f"{v/1000000:.2f} MNOK" for v in metrics_viz[metric]]
       else:
           single_text = [f"{v:.1f}" for v in metrics_viz[metric]]
       
@@ -422,14 +438,14 @@ def create_visualization(metrics, df):
       <br>
       {display_metric}: %{{y:.1f}}{unit}<br>
       <br>
-      Revenue: %{{customdata[0]:,.0f}} NOK<br>
-      Cost: %{{customdata[1]:,.0f}} NOK<br>
-      Profit: %{{customdata[2]:,.0f}} NOK<br>
+      Revenue: %{{customdata[0]:,.1f}} MNOK<br>
+      Cost: %{{customdata[1]:,.1f}} MNOK<br>
+      Profit: %{{customdata[2]:,.1f}} MNOK<br>
       Profit Margin: %{{customdata[3]:.1f}}%<br>
       Employees: %{{customdata[4]:.0f}}<br>
-      Revenue/Employee: %{{customdata[5]:,.0f}} NOK<br>
-      Profit/Employee: %{{customdata[6]:,.0f}} NOK<br>
-      Cost/Employee: %{{customdata[7]:,.0f}} NOK<br>
+      Revenue/Employee: %{{customdata[5]:,.2f}} MNOK<br>
+      Profit/Employee: %{{customdata[6]:,.2f}} MNOK<br>
+      Cost/Employee: %{{customdata[7]:,.2f}} MNOK<br>
       <extra></extra>
       """
       

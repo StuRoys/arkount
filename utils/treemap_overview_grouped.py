@@ -120,10 +120,16 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
                 # Filter out negative values
                 region_avg_series = region_avg_series[region_avg_series >= 0]
         
-        # Create treemap data
+        # Create treemap data with MNOK conversion if needed
+        display_values = region_avg_series.values
+        if display_metric in ['Total Revenue', 'Total Cost', 'Total Profit', 'Avg. Revenue per company', 'Avg. Cost per company', 'Avg. Profit per company']:
+            display_values = display_values / 1000000
+        elif display_metric in ['Avg. Revenue/employee', 'Avg. Cost/employee', 'Avg. Profit/employee']:
+            display_values = display_values / 1000000
+            
         treemap_df = pd.DataFrame({
             'Region': region_avg_series.index,
-            'Value': region_avg_series.values
+            'Value': display_values
         })
         
     else:
@@ -150,11 +156,17 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
                 # Filter out negative values
                 region_series = region_series[region_series >= 0]
         
-        # Create treemap data
+        # Create treemap data with MNOK conversion if needed
         if len(region_series) > 0:
+            display_values = region_series.values
+            if display_metric in ['Total Revenue', 'Total Cost', 'Total Profit', 'Avg. Revenue per company', 'Avg. Cost per company', 'Avg. Profit per company']:
+                display_values = display_values / 1000000
+            elif display_metric in ['Avg. Revenue/employee', 'Avg. Cost/employee', 'Avg. Profit/employee']:
+                display_values = display_values / 1000000
+                
             treemap_df = pd.DataFrame({
                 'Region': region_series.index,
-                'Value': region_series.values
+                'Value': display_values
             })
         else:
             st.error("No regions with positive values to display.")
@@ -192,14 +204,14 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
                 avg_cost_per_emp = avg_cost / avg_employees if avg_employees != 0 else 0
             
             hover_data.append({
-                'Revenue': avg_revenue,
-                'Cost': avg_cost,
-                'Profit': avg_profit,
+                'Revenue': avg_revenue / 1000000,
+                'Cost': avg_cost / 1000000,
+                'Profit': avg_profit / 1000000,
                 'Profit Margin': avg_profit_margin,
                 'Employees': avg_employees,
-                'Revenue/Employee': avg_rev_per_emp,
-                'Profit/Employee': avg_profit_per_emp,
-                'Cost/Employee': avg_cost_per_emp,
+                'Revenue/Employee': avg_rev_per_emp / 1000000,
+                'Profit/Employee': avg_profit_per_emp / 1000000,
+                'Cost/Employee': avg_cost_per_emp / 1000000,
                 'Companies': region_data['Company'].nunique()
             })
         else:
@@ -214,14 +226,14 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
                 total_employees = year_data['Employees'].sum()
                 
                 hover_data.append({
-                    'Revenue': total_revenue,
-                    'Cost': total_cost,
-                    'Profit': total_profit,
+                    'Revenue': total_revenue / 1000000,
+                    'Cost': total_cost / 1000000,
+                    'Profit': total_profit / 1000000,
                     'Profit Margin': (total_profit / total_revenue * 100) if total_revenue != 0 else 0,
                     'Employees': total_employees,
-                    'Revenue/Employee': total_revenue / total_employees if total_employees != 0 else 0,
-                    'Profit/Employee': total_profit / total_employees if total_employees != 0 else 0,
-                    'Cost/Employee': total_cost / total_employees if total_employees != 0 else 0,
+                    'Revenue/Employee': (total_revenue / total_employees / 1000000) if total_employees != 0 else 0,
+                    'Profit/Employee': (total_profit / total_employees / 1000000) if total_employees != 0 else 0,
+                    'Cost/Employee': (total_cost / total_employees / 1000000) if total_employees != 0 else 0,
                     'Companies': year_data['Company'].nunique()
                 })
             else:
@@ -258,14 +270,14 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
     Share of Total: %{{customdata[0]:.1f}}%<br>
     <br>
     Companies: %{{customdata[9]:.0f}}<br>
-    Revenue: %{{customdata[1]:,.0f}} NOK<br>
-    Cost: %{{customdata[2]:,.0f}} NOK<br>
-    Profit: %{{customdata[3]:,.0f}} NOK<br>
+    Revenue: %{{customdata[1]:,.1f}} MNOK<br>
+    Cost: %{{customdata[2]:,.1f}} MNOK<br>
+    Profit: %{{customdata[3]:,.1f}} MNOK<br>
     Profit Margin: %{{customdata[4]:.1f}}%<br>
     Employees: %{{customdata[5]:.0f}}<br>
-    Revenue/Employee: %{{customdata[6]:,.0f}} NOK<br>
-    Profit/Employee: %{{customdata[7]:,.0f}} NOK<br>
-    Cost/Employee: %{{customdata[8]:,.0f}} NOK
+    Revenue/Employee: %{{customdata[6]:,.2f}} MNOK<br>
+    Profit/Employee: %{{customdata[7]:,.2f}} MNOK<br>
+    Cost/Employee: %{{customdata[8]:,.2f}} MNOK
     """
     
     # Format text template
@@ -273,6 +285,12 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
         text_template = '%{label}<br>%{value:.1f}%'
     elif display_metric == 'Total Companies':
         text_template = '%{label}<br>%{value:.0f} companies'
+    elif display_metric in ['Total Revenue', 'Total Cost', 'Total Profit']:
+        text_template = '%{label}<br>%{value:,.1f} MNOK'
+    elif display_metric in ['Avg. Revenue per company', 'Avg. Cost per company', 'Avg. Profit per company']:
+        text_template = '%{label}<br>%{value:,.1f} MNOK'
+    elif display_metric in ['Avg. Revenue/employee', 'Avg. Cost/employee', 'Avg. Profit/employee']:
+        text_template = '%{label}<br>%{value:,.2f} MNOK'
     elif display_metric.startswith('Total '):
         text_template = '%{label}<br>%{value:,.0f}'
     else:
@@ -351,10 +369,16 @@ def create_overview_location_treemap(df, metrics, metric, display_metric, year_s
                 # Filter out negative values
                 location_avg_series = location_avg_series[location_avg_series >= 0]
         
-        # Create treemap data
+        # Create treemap data with MNOK conversion if needed
+        display_values = location_avg_series.values
+        if display_metric in ['Total Revenue', 'Total Cost', 'Total Profit', 'Avg. Revenue per company', 'Avg. Cost per company', 'Avg. Profit per company']:
+            display_values = display_values / 1000000
+        elif display_metric in ['Avg. Revenue/employee', 'Avg. Cost/employee', 'Avg. Profit/employee']:
+            display_values = display_values / 1000000
+            
         treemap_df = pd.DataFrame({
             'Location': location_avg_series.index,
-            'Value': location_avg_series.values
+            'Value': display_values
         })
         
     else:
@@ -381,11 +405,17 @@ def create_overview_location_treemap(df, metrics, metric, display_metric, year_s
                 # Filter out negative values
                 location_series = location_series[location_series >= 0]
         
-        # Create treemap data
+        # Create treemap data with MNOK conversion if needed
         if len(location_series) > 0:
+            display_values = location_series.values
+            if display_metric in ['Total Revenue', 'Total Cost', 'Total Profit', 'Avg. Revenue per company', 'Avg. Cost per company', 'Avg. Profit per company']:
+                display_values = display_values / 1000000
+            elif display_metric in ['Avg. Revenue/employee', 'Avg. Cost/employee', 'Avg. Profit/employee']:
+                display_values = display_values / 1000000
+                
             treemap_df = pd.DataFrame({
                 'Location': location_series.index,
-                'Value': location_series.values
+                'Value': display_values
             })
         else:
             st.error("No locations with positive values to display.")
@@ -445,14 +475,14 @@ def create_overview_location_treemap(df, metrics, metric, display_metric, year_s
                 total_employees = year_data['Employees'].sum()
                 
                 hover_data.append({
-                    'Revenue': total_revenue,
-                    'Cost': total_cost,
-                    'Profit': total_profit,
+                    'Revenue': total_revenue / 1000000,
+                    'Cost': total_cost / 1000000,
+                    'Profit': total_profit / 1000000,
                     'Profit Margin': (total_profit / total_revenue * 100) if total_revenue != 0 else 0,
                     'Employees': total_employees,
-                    'Revenue/Employee': total_revenue / total_employees if total_employees != 0 else 0,
-                    'Profit/Employee': total_profit / total_employees if total_employees != 0 else 0,
-                    'Cost/Employee': total_cost / total_employees if total_employees != 0 else 0,
+                    'Revenue/Employee': (total_revenue / total_employees / 1000000) if total_employees != 0 else 0,
+                    'Profit/Employee': (total_profit / total_employees / 1000000) if total_employees != 0 else 0,
+                    'Cost/Employee': (total_cost / total_employees / 1000000) if total_employees != 0 else 0,
                     'Companies': year_data['Company'].nunique()
                 })
             else:
@@ -489,14 +519,14 @@ def create_overview_location_treemap(df, metrics, metric, display_metric, year_s
     Share of Total: %{{customdata[0]:.1f}}%<br>
     <br>
     Companies: %{{customdata[9]:.0f}}<br>
-    Revenue: %{{customdata[1]:,.0f}} NOK<br>
-    Cost: %{{customdata[2]:,.0f}} NOK<br>
-    Profit: %{{customdata[3]:,.0f}} NOK<br>
+    Revenue: %{{customdata[1]:,.1f}} MNOK<br>
+    Cost: %{{customdata[2]:,.1f}} MNOK<br>
+    Profit: %{{customdata[3]:,.1f}} MNOK<br>
     Profit Margin: %{{customdata[4]:.1f}}%<br>
     Employees: %{{customdata[5]:.0f}}<br>
-    Revenue/Employee: %{{customdata[6]:,.0f}} NOK<br>
-    Profit/Employee: %{{customdata[7]:,.0f}} NOK<br>
-    Cost/Employee: %{{customdata[8]:,.0f}} NOK
+    Revenue/Employee: %{{customdata[6]:,.2f}} MNOK<br>
+    Profit/Employee: %{{customdata[7]:,.2f}} MNOK<br>
+    Cost/Employee: %{{customdata[8]:,.2f}} MNOK
     """
     
     # Format text template
@@ -504,6 +534,12 @@ def create_overview_location_treemap(df, metrics, metric, display_metric, year_s
         text_template = '%{label}<br>%{value:.1f}%'
     elif display_metric == 'Total Companies':
         text_template = '%{label}<br>%{value:.0f} companies'
+    elif display_metric in ['Total Revenue', 'Total Cost', 'Total Profit']:
+        text_template = '%{label}<br>%{value:,.1f} MNOK'
+    elif display_metric in ['Avg. Revenue per company', 'Avg. Cost per company', 'Avg. Profit per company']:
+        text_template = '%{label}<br>%{value:,.1f} MNOK'
+    elif display_metric in ['Avg. Revenue/employee', 'Avg. Cost/employee', 'Avg. Profit/employee']:
+        text_template = '%{label}<br>%{value:,.2f} MNOK'
     elif display_metric.startswith('Total '):
         text_template = '%{label}<br>%{value:,.0f}'
     else:
@@ -602,10 +638,16 @@ def create_overview_company_size_treemap(df, metrics, metric, display_metric, ye
                 # Filter out negative values
                 size_avg_series = size_avg_series[size_avg_series >= 0]
         
-        # Create treemap data
+        # Create treemap data with MNOK conversion if needed
+        display_values = size_avg_series.values
+        if display_metric in ['Total Revenue', 'Total Cost', 'Total Profit', 'Avg. Revenue per company', 'Avg. Cost per company', 'Avg. Profit per company']:
+            display_values = display_values / 1000000
+        elif display_metric in ['Avg. Revenue/employee', 'Avg. Cost/employee', 'Avg. Profit/employee']:
+            display_values = display_values / 1000000
+            
         treemap_df = pd.DataFrame({
             'Size Category': size_avg_series.index,
-            'Value': size_avg_series.values
+            'Value': display_values
         })
         
     else:
@@ -631,11 +673,17 @@ def create_overview_company_size_treemap(df, metrics, metric, display_metric, ye
                 # Filter out negative values
                 size_series = size_series[size_series >= 0]
         
-        # Create treemap data
+        # Create treemap data with MNOK conversion if needed
         if len(size_series) > 0:
+            display_values = size_series.values
+            if display_metric in ['Total Revenue', 'Total Cost', 'Total Profit', 'Avg. Revenue per company', 'Avg. Cost per company', 'Avg. Profit per company']:
+                display_values = display_values / 1000000
+            elif display_metric in ['Avg. Revenue/employee', 'Avg. Cost/employee', 'Avg. Profit/employee']:
+                display_values = display_values / 1000000
+                
             treemap_df = pd.DataFrame({
                 'Size Category': size_series.index,
-                'Value': size_series.values
+                'Value': display_values
             })
         else:
             st.error("No size categories with positive values to display.")
@@ -700,14 +748,14 @@ def create_overview_company_size_treemap(df, metrics, metric, display_metric, ye
                 total_employees = year_data['Employees'].sum()
                 
                 hover_data.append({
-                    'Revenue': total_revenue,
-                    'Cost': total_cost,
-                    'Profit': total_profit,
+                    'Revenue': total_revenue / 1000000,
+                    'Cost': total_cost / 1000000,
+                    'Profit': total_profit / 1000000,
                     'Profit Margin': (total_profit / total_revenue * 100) if total_revenue != 0 else 0,
                     'Employees': total_employees,
-                    'Revenue/Employee': total_revenue / total_employees if total_employees != 0 else 0,
-                    'Profit/Employee': total_profit / total_employees if total_employees != 0 else 0,
-                    'Cost/Employee': total_cost / total_employees if total_employees != 0 else 0,
+                    'Revenue/Employee': (total_revenue / total_employees / 1000000) if total_employees != 0 else 0,
+                    'Profit/Employee': (total_profit / total_employees / 1000000) if total_employees != 0 else 0,
+                    'Cost/Employee': (total_cost / total_employees / 1000000) if total_employees != 0 else 0,
                     'Companies': year_data['Company'].nunique()
                 })
             else:
@@ -744,14 +792,14 @@ def create_overview_company_size_treemap(df, metrics, metric, display_metric, ye
     Share of Total: %{{customdata[0]:.1f}}%<br>
     <br>
     Companies: %{{customdata[9]:.0f}}<br>
-    Revenue: %{{customdata[1]:,.0f}} NOK<br>
-    Cost: %{{customdata[2]:,.0f}} NOK<br>
-    Profit: %{{customdata[3]:,.0f}} NOK<br>
+    Revenue: %{{customdata[1]:,.1f}} MNOK<br>
+    Cost: %{{customdata[2]:,.1f}} MNOK<br>
+    Profit: %{{customdata[3]:,.1f}} MNOK<br>
     Profit Margin: %{{customdata[4]:.1f}}%<br>
     Employees: %{{customdata[5]:.0f}}<br>
-    Revenue/Employee: %{{customdata[6]:,.0f}} NOK<br>
-    Profit/Employee: %{{customdata[7]:,.0f}} NOK<br>
-    Cost/Employee: %{{customdata[8]:,.0f}} NOK
+    Revenue/Employee: %{{customdata[6]:,.2f}} MNOK<br>
+    Profit/Employee: %{{customdata[7]:,.2f}} MNOK<br>
+    Cost/Employee: %{{customdata[8]:,.2f}} MNOK
     """
     
     # Format text template
