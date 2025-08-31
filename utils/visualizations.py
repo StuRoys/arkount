@@ -307,12 +307,13 @@ def create_visualization(metrics, df):
           
           # Create hover template
           # Determine unit based on metric type
-      if display_metric == 'Profit margin %':
-          unit = '%'
-      elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
-          unit = ' MNOK'
-      else:
-          unit = ''
+          if display_metric == 'Profit margin %':
+              unit = '%'
+          elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+              unit = ' MNOK'
+          else:
+              unit = ''
+          
           hover_template = f"""
           <b>%{{x}}</b><br>
           Year: %{{fullData.name}}<br>
