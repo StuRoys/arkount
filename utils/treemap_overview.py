@@ -231,10 +231,15 @@ def create_overview_treemap(metrics, df):
     )
     
     # Format hover template
-    unit = '%' if display_metric == 'Profit margin %' else ''
+    # Determine unit based on metric type
+    if display_metric == 'Profit margin %':
+        unit = '%'
+    elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+        unit = ' MNOK'
+    else:
+        unit = ''
     hover_template = f"""
     <b>%{{label}}</b><br>
-    {display_metric}: %{{value:.1f}}{unit}<br>
     Share of Total: %{{customdata[0]:.1f}}%<br>
     <br>
     Revenue: %{{customdata[1]:,.1f}} MNOK<br>
@@ -260,6 +265,12 @@ def create_overview_treemap(metrics, df):
     # Update traces
     fig.update_traces(
         hovertemplate=hover_template,
+        hoverlabel=dict(
+            font=dict(size=16),
+            bordercolor="white", 
+            bgcolor="rgba(255,255,255,0.95)",
+            align="left"
+        ),
         texttemplate=text_template,
         textposition='middle center',
         marker=dict(
@@ -277,6 +288,32 @@ def create_overview_treemap(metrics, df):
     st.plotly_chart(fig, use_container_width=True)
 
     with st.container(border=True):
+            # Calculate "Top X Companies" average for displayed data
+            if year_selection in ['Average', 'Combined']:
+                top_companies_avg = treemap_df['Value'].mean()
+                top_companies_data_label = f"Top {num_companies} Companies (Weighted Average)"
+            else:
+                # Single year - use original values before MNOK conversion
+                if metric in ['Revenue', 'Cost', 'Profit']:
+                    top_companies_avg = (treemap_df['Value'] * 1000000).mean()  # Convert back from MNOK
+                elif metric in ['Revenue/Employee (NOK)', 'Cost/Employee (NOK)', 'Profit/Employee (NOK)']:
+                    top_companies_avg = (treemap_df['Value'] * 1000000).mean()  # Convert back from MNOK
+                else:
+                    top_companies_avg = treemap_df['Value'].mean()
+                top_companies_data_label = f"Top {num_companies} Companies ({year_selection})"
+            
+            # Format the top companies average for display
+            if display_metric == 'Profit margin %':
+                top_avg_display = f"{top_companies_avg:,.2f}%"
+            elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+                if year_selection in ['Average', 'Combined']:
+                    # treemap_df['Value'] is already in MNOK for these metrics
+                    top_avg_display = f"{top_companies_avg:,.2f} MNOK"
+                else:
+                    # Convert to MNOK
+                    top_avg_display = f"{top_companies_avg/1000000:,.2f} MNOK"
+            else:
+                top_avg_display = f"{top_companies_avg:,.2f}"
             if year_selection == 'Combined' and len(available_years) >= 2:
                 # Year-over-year analysis
                 col1, col2 = st.columns(2)
@@ -350,21 +387,29 @@ def create_overview_treemap(metrics, df):
                 
                 with col1:
                     st.metric(
-                        f"{display_metric} Average YoY",
+                        f"Overall {display_metric} Avg YoY",
                         avg_yoy_delta,
-                        f"{previous_year}→{latest_year}"
+                        f"All filtered companies: {previous_year}→{latest_year}"
                     )
                 
                 with col2:
                     st.metric(
-                        f"{display_metric} Median YoY",
+                        f"Overall {display_metric} Median YoY",
                         median_yoy_delta,
-                        f"{previous_year}→{latest_year}"
+                        f"All filtered companies: {previous_year}→{latest_year}"
                     )
                     
             elif year_selection == 'Average':
                 # Weighted average across all years
-                col1, col2 = st.columns(2)
+                col1, col2, col3 = st.columns(3)
+                
+                # Add Top X Companies metric
+                with col3:
+                    st.metric(
+                        f"Top {num_companies} Avg",
+                        top_avg_display,
+                        top_companies_data_label
+                    )
                 
                 if metric in ['Revenue', 'Cost', 'Profit']:
                     # Employee-weighted average
@@ -393,23 +438,42 @@ def create_overview_treemap(metrics, df):
                 else:
                     overall_median = metrics[metric].median()
                 
+                # Format values for display
+                if display_metric == 'Profit margin %':
+                    avg_display = f"{overall_avg:,.2f}%"
+                    median_display = f"{overall_median:,.2f}%"
+                elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+                    avg_display = f"{overall_avg/1000000:,.2f} MNOK"
+                    median_display = f"{overall_median/1000000:,.2f} MNOK"
+                else:
+                    avg_display = f"{overall_avg:,.2f}"
+                    median_display = f"{overall_median:,.2f}"
+                
                 with col1:
                     st.metric(
-                        f"{display_metric} Average",
-                        f"{overall_avg:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
-                        f"{min(available_years)}-{max(available_years)}"
+                        f"Overall {display_metric} Average",
+                        avg_display,
+                        f"All filtered companies: {min(available_years)}-{max(available_years)}"
                     )
                 
                 with col2:
                     st.metric(
-                        f"{display_metric} Median",
-                        f"{overall_median:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
-                        f"Middle value"
+                        f"Overall {display_metric} Median",
+                        median_display,
+                        f"All filtered companies (middle value)"
                     )
                     
             else:
                 # Single year analysis
-                col1, col2 = st.columns(2)
+                col1, col2, col3 = st.columns(3)
+                
+                # Add Top X Companies metric
+                with col3:
+                    st.metric(
+                        f"Top {num_companies} Avg",
+                        top_avg_display,
+                        top_companies_data_label
+                    )
                 
                 selected_year = int(year_selection)
                 year_data = df[df['Revenue year'] == selected_year]
@@ -438,16 +502,27 @@ def create_overview_treemap(metrics, df):
                 
                 year_median = year_metrics[metric].median()
                 
+                # Format values for display
+                if display_metric == 'Profit margin %':
+                    avg_display = f"{year_avg:,.2f}%"
+                    median_display = f"{year_median:,.2f}%"
+                elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+                    avg_display = f"{year_avg/1000000:,.2f} MNOK"
+                    median_display = f"{year_median/1000000:,.2f} MNOK"
+                else:
+                    avg_display = f"{year_avg:,.2f}"
+                    median_display = f"{year_median:,.2f}"
+                
                 with col1:
                     st.metric(
-                        f"{display_metric} Average",
-                        f"{year_avg:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
-                        f"{selected_year}"
+                        f"Overall {display_metric} Average",
+                        avg_display,
+                        f"All filtered companies: {selected_year}"
                     )
                 
                 with col2:
                     st.metric(
-                        f"{display_metric} Median",
-                        f"{year_median:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
-                        f"{selected_year}"
+                        f"Overall {display_metric} Median",
+                        median_display,
+                        f"All filtered companies: {selected_year}"
                     )

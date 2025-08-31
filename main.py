@@ -182,20 +182,20 @@ metrics['Cost'] = (df['Cost']).round(0)
 # Profit
 metrics['Profit'] = (df['Profit']).round(0)
 
-# Employees
-metrics['Employees'] = (df['Employees']).round(0)
-
 # Profit margin
 metrics['Profit Margin (%)'] = (df['Profit'] / df['Revenue'] * 100).round(2)
+
+# Employees
+metrics['Employees'] = (df['Employees']).round(0)
 
 # Revenue per employee
 metrics['Revenue/Employee (NOK)'] = (df['Revenue'] / df['Employees']).round(0)
 
-# Profit per employee
-metrics['Profit/Employee (NOK)'] = (df['Profit'] / df['Employees']).round(0)
-
 # Cost per employee
 metrics['Cost/Employee (NOK)'] = (df['Cost'] / df['Employees']).round(0)
+
+# Profit per employee
+metrics['Profit/Employee (NOK)'] = (df['Profit'] / df['Employees']).round(0)
 
 # Create company-year identifier for display
 df['Company (Year)'] = df['Company'] + ' (' + df['Revenue year'].astype(str) + ')'

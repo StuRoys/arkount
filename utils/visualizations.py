@@ -145,6 +145,9 @@ def create_visualization(metrics, df):
   # Create visualization based on year selection
   colors = {'2023': '#e74c3c', '2024': '#3498db', 'Average': '#9b59b6'}  # Modern red, blue, purple
   
+  # Import plotly express for color scales
+  import plotly.express as px
+  
   if year_selection == 'Average':
       # Create hover data for Average view using weighted averages
       avg_hover_data = []
@@ -199,11 +202,15 @@ def create_visualization(metrics, df):
       else:
           avg_text = [f"{v:.1f}" for v in df_viz['Value']]
       
-      unit = '%' if display_metric == 'Profit margin %' else ''
+      # Determine unit based on metric type
+      if display_metric == 'Profit margin %':
+          unit = '%'
+      elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+          unit = ' MNOK'
+      else:
+          unit = ''
       avg_hover_template = f"""
       <b>%{{x}}</b> (Weighted Average)<br>
-      <br>
-      {display_metric}: %{{y:.1f}}{unit}<br>
       <br>
       Revenue: %{{customdata[0]:,.1f}} MNOK<br>
       Cost: %{{customdata[1]:,.1f}} MNOK<br>
@@ -222,11 +229,20 @@ def create_visualization(metrics, df):
           y=df_viz['Value'],
           name='Average',
           text=avg_text,
-          textposition='auto',
-          textfont=dict(size=14, color='white'),
+          textposition='outside',
+          textfont=dict(size=12, color='black'),
           hovertemplate=avg_hover_template,
+          hoverlabel=dict(
+              font=dict(size=16),
+              bordercolor="white",
+              bgcolor="rgba(255,255,255,0.95)",
+              align="left"
+          ),
           customdata=avg_hover_data,
-          marker_color=colors['Average']
+          marker=dict(
+              color=px.colors.sequential.Turbo[len(px.colors.sequential.Turbo)//2],
+              cornerradius=3
+          )
       ))
       
   elif year_selection == 'Combined':
@@ -290,7 +306,13 @@ def create_visualization(metrics, df):
               year_text = [f"{v:.2f}" for v in year_metrics[metric]]
           
           # Create hover template
-          unit = '%' if display_metric == 'Profit margin %' else ''
+          # Determine unit based on metric type
+      if display_metric == 'Profit margin %':
+          unit = '%'
+      elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+          unit = ' MNOK'
+      else:
+          unit = ''
           hover_template = f"""
           <b>%{{x}}</b><br>
           Year: %{{fullData.name}}<br>
@@ -314,11 +336,20 @@ def create_visualization(metrics, df):
               y=year_metrics[metric],
               name=f'{year}',
               text=year_text,
-              textposition='auto',
-              textfont=dict(size=14, color='white'),
+              textposition='outside',
+              textfont=dict(size=12, color='black'),
               hovertemplate=hover_template,
+              hoverlabel=dict(
+                  font=dict(size=16),
+                  bordercolor="white",
+                  bgcolor="rgba(255,255,255,0.95)",
+                  align="left"
+              ),
               customdata=hover_data,
-              marker_color=colors.get(str(year), '#6c757d')
+              marker=dict(
+                  color=colors.get(str(year), '#6c757d'),
+                  cornerradius=3
+              )
           ))
       
       # Add Average as third bar
@@ -375,11 +406,15 @@ def create_visualization(metrics, df):
       else:
           avg_text = [f"{v:.1f}" for v in company_averages.values]
       
-      unit = '%' if display_metric == 'Profit margin %' else ''
+      # Determine unit based on metric type
+      if display_metric == 'Profit margin %':
+          unit = '%'
+      elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+          unit = ' MNOK'
+      else:
+          unit = ''
       avg_hover_template = f"""
       <b>%{{x}}</b> (Average)<br>
-      <br>
-      {display_metric}: %{{y:.1f}}{unit}<br>
       <br>
       Revenue: %{{customdata[0]:,.1f}} MNOK<br>
       Cost: %{{customdata[1]:,.1f}} MNOK<br>
@@ -397,11 +432,20 @@ def create_visualization(metrics, df):
           y=company_averages.values,
           name='Average',
           text=avg_text,
-          textposition='auto',
-          textfont=dict(size=14, color='white'),
+          textposition='outside',
+          textfont=dict(size=12, color='black'),
           hovertemplate=avg_hover_template,
+          hoverlabel=dict(
+              font=dict(size=16),
+              bordercolor="white",
+              bgcolor="rgba(255,255,255,0.95)",
+              align="left"
+          ),
           customdata=avg_hover_data,
-          marker_color=colors['Average']
+          marker=dict(
+              color=colors['Average'],
+              cornerradius=3
+          )
       ))
   else:
       # Single year: create hover data
@@ -432,11 +476,15 @@ def create_visualization(metrics, df):
       else:
           single_text = [f"{v:.1f}" for v in metrics_viz[metric]]
       
-      unit = '%' if display_metric == 'Profit margin %' else ''
+      # Determine unit based on metric type
+      if display_metric == 'Profit margin %':
+          unit = '%'
+      elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+          unit = ' MNOK'
+      else:
+          unit = ''
       single_hover_template = f"""
       <b>%{{x}}</b> ({year_selection})<br>
-      <br>
-      {display_metric}: %{{y:.1f}}{unit}<br>
       <br>
       Revenue: %{{customdata[0]:,.1f}} MNOK<br>
       Cost: %{{customdata[1]:,.1f}} MNOK<br>
@@ -449,18 +497,35 @@ def create_visualization(metrics, df):
       <extra></extra>
       """
       
-      # Single year: use consistent color
-      year_color = colors.get(year_selection, '#007bff')
+      # Single year: use Turbo color scale
+      turbo_colors = px.colors.sequential.Turbo
+      num_companies = len(df_viz['Company'])
+      if num_companies == 1:
+          bar_colors = [turbo_colors[len(turbo_colors)//2]]
+      else:
+          # Map companies to Turbo color scale
+          color_indices = [int(i * (len(turbo_colors)-1) / (num_companies-1)) for i in range(num_companies)]
+          bar_colors = [turbo_colors[i] for i in color_indices]
+      
       fig.add_trace(go.Bar(
           x=df_viz['Company'],
           y=metrics_viz[metric],
           name=display_metric,
           text=single_text,
-          textposition='auto',
-          textfont=dict(size=14, color='white'),
+          textposition='outside',
+          textfont=dict(size=12, color='black'),
           hovertemplate=single_hover_template,
+          hoverlabel=dict(
+              font=dict(size=16),
+              bordercolor="white",
+              bgcolor="rgba(255,255,255,0.95)",
+              align="left"
+          ),
           customdata=single_hover_data,
-          marker_color=year_color
+          marker=dict(
+              color=bar_colors,
+              cornerradius=3
+          )
       ))
 
   # Update layout based on year selection
@@ -553,9 +618,37 @@ def create_visualization(metrics, df):
   st.plotly_chart(fig, use_container_width=True)
 
   with st.container(border=True):
+          # Calculate "Top X Companies" average for displayed data
+          if year_selection == 'Average':
+              top_companies_avg = df_viz['Value'].mean()
+              top_companies_data_label = f"Top {num_companies} Companies (Weighted Average)"
+          elif year_selection == 'Combined':
+              # Use the company_averages for top companies average
+              top_companies_avg = company_averages.mean()
+              top_companies_data_label = f"Top {num_companies} Companies (Weighted Average)"
+          else:
+              # Single year
+              top_companies_avg = metrics_viz[metric].mean()
+              top_companies_data_label = f"Top {num_companies} Companies ({year_selection})"
+          
+          # Format the top companies average for display
+          if display_metric == 'Profit margin %':
+              top_avg_display = f"{top_companies_avg:,.2f}%"
+          elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+              top_avg_display = f"{top_companies_avg/1000000:,.2f} MNOK"
+          else:
+              top_avg_display = f"{top_companies_avg:,.2f}"
           if year_selection == 'Combined' and len(available_years) >= 2:
               # Year-over-year analysis
-              col1, col2 = st.columns(2)
+              col1, col2, col3 = st.columns(3)
+              
+              # Add Top X Companies metric
+              with col3:
+                  st.metric(
+                      f"{display_metric} Avg",
+                      top_avg_display,
+                      top_companies_data_label
+                  )
               
               # Calculate overall averages and medians for each year
               year_averages = {}
@@ -626,21 +719,29 @@ def create_visualization(metrics, df):
               
               with col1:
                   st.metric(
-                      f"{display_metric} Average YoY",
+                      f"Overall {display_metric} Avg YoY",
                       avg_yoy_delta,
-                      f"{previous_year}→{latest_year}"
+                      f"All filtered companies: {previous_year}→{latest_year}"
                   )
               
               with col2:
                   st.metric(
-                      f"{display_metric} Median YoY",
+                      f"Overall {display_metric} Median YoY",
                       median_yoy_delta,
-                      f"{previous_year}→{latest_year}"
+                      f"All filtered companies: {previous_year}→{latest_year}"
                   )
                   
           elif year_selection == 'Average':
               # Weighted average across all years
-              col1, col2 = st.columns(2)
+              col1, col2, col3 = st.columns(3)
+              
+              # Add Top X Companies metric
+              with col3:
+                  st.metric(
+                      f"Top {num_companies} Avg",
+                      top_avg_display,
+                      top_companies_data_label
+                  )
               
               if metric in ['Revenue', 'Cost', 'Profit']:
                   # Employee-weighted average
@@ -669,23 +770,42 @@ def create_visualization(metrics, df):
               else:
                   overall_median = metrics[metric].median()
               
+              # Format values for display
+              if display_metric == 'Profit margin %':
+                  avg_display = f"{overall_avg:,.2f}%"
+                  median_display = f"{overall_median:,.2f}%"
+              elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+                  avg_display = f"{overall_avg/1000000:,.2f} MNOK"
+                  median_display = f"{overall_median/1000000:,.2f} MNOK"
+              else:
+                  avg_display = f"{overall_avg:,.2f}"
+                  median_display = f"{overall_median:,.2f}"
+              
               with col1:
                   st.metric(
-                      f"{display_metric} Average",
-                      f"{overall_avg:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
-                      f"{min(available_years)}-{max(available_years)}"
+                      f"Overall {display_metric} Average",
+                      avg_display,
+                      f"All filtered companies: {min(available_years)}-{max(available_years)}"
                   )
               
               with col2:
                   st.metric(
-                      f"{display_metric} Median",
-                      f"{overall_median:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
-                      f"Middle value"
+                      f"Overall {display_metric} Median",
+                      median_display,
+                      f"All filtered companies (middle value)"
                   )
                   
           else:
               # Single year analysis
-              col1, col2 = st.columns(2)
+              col1, col2, col3 = st.columns(3)
+              
+              # Add Top X Companies metric
+              with col3:
+                  st.metric(
+                      f"Top {num_companies} Avg",
+                      top_avg_display,
+                      top_companies_data_label
+                  )
               
               selected_year = int(year_selection)
               year_data = df[df['Revenue year'] == selected_year]
@@ -714,16 +834,27 @@ def create_visualization(metrics, df):
               
               year_median = year_metrics[metric].median()
               
+              # Format values for display
+              if display_metric == 'Profit margin %':
+                  avg_display = f"{year_avg:,.2f}%"
+                  median_display = f"{year_median:,.2f}%"
+              elif display_metric in ['Profit total', 'Revenue total', 'Cost total', 'Profit/employee', 'Revenue/employee', 'Cost/employee']:
+                  avg_display = f"{year_avg/1000000:,.2f} MNOK"
+                  median_display = f"{year_median/1000000:,.2f} MNOK"
+              else:
+                  avg_display = f"{year_avg:,.2f}"
+                  median_display = f"{year_median:,.2f}"
+              
               with col1:
                   st.metric(
-                      f"{display_metric} Average",
-                      f"{year_avg:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
-                      f"{selected_year}"
+                      f"Overall {display_metric} Average",
+                      avg_display,
+                      f"All filtered companies: {selected_year}"
                   )
               
               with col2:
                   st.metric(
-                      f"{display_metric} Median",
-                      f"{year_median:,.2f}{'%' if display_metric == 'Profit margin %' else ''}",
-                      f"{selected_year}"
+                      f"Overall {display_metric} Median",
+                      median_display,
+                      f"All filtered companies: {selected_year}"
                   )

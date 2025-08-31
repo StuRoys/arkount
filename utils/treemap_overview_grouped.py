@@ -263,10 +263,15 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
     )
     
     # Format hover template
-    unit = '%' if display_metric == 'Avg. Profit margin %' else ''
+    # Determine unit based on metric type
+    if display_metric == 'Avg. Profit margin %':
+        unit = '%'
+    elif display_metric in ['Total Revenue', 'Total Cost', 'Total Profit', 'Avg. Revenue per company', 'Avg. Cost per company', 'Avg. Profit per company', 'Avg. Revenue/employee', 'Avg. Cost/employee', 'Avg. Profit/employee']:
+        unit = ' MNOK'
+    else:
+        unit = ''
     hover_template = f"""
     <b>%{{label}}</b><br>
-    {display_metric}: %{{value:.1f}}{unit}<br>
     Share of Total: %{{customdata[0]:.1f}}%<br>
     <br>
     Companies: %{{customdata[9]:.0f}}<br>
@@ -299,6 +304,12 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
     # Update traces
     fig.update_traces(
         hovertemplate=hover_template,
+        hoverlabel=dict(
+            font=dict(size=16),
+            bordercolor="white",
+            bgcolor="rgba(255,255,255,0.95)", 
+            align="left"
+        ),
         texttemplate=text_template,
         textposition='middle center',
         marker=dict(
@@ -512,10 +523,15 @@ def create_overview_location_treemap(df, metrics, metric, display_metric, year_s
     )
     
     # Format hover template
-    unit = '%' if display_metric == 'Avg. Profit margin %' else ''
+    # Determine unit based on metric type
+    if display_metric == 'Avg. Profit margin %':
+        unit = '%'
+    elif display_metric in ['Total Revenue', 'Total Cost', 'Total Profit', 'Avg. Revenue per company', 'Avg. Cost per company', 'Avg. Profit per company', 'Avg. Revenue/employee', 'Avg. Cost/employee', 'Avg. Profit/employee']:
+        unit = ' MNOK'
+    else:
+        unit = ''
     hover_template = f"""
     <b>%{{label}}</b><br>
-    {display_metric}: %{{value:.1f}}{unit}<br>
     Share of Total: %{{customdata[0]:.1f}}%<br>
     <br>
     Companies: %{{customdata[9]:.0f}}<br>
@@ -548,6 +564,12 @@ def create_overview_location_treemap(df, metrics, metric, display_metric, year_s
     # Update traces
     fig.update_traces(
         hovertemplate=hover_template,
+        hoverlabel=dict(
+            font=dict(size=16),
+            bordercolor="white",
+            bgcolor="rgba(255,255,255,0.95)", 
+            align="left"
+        ),
         texttemplate=text_template,
         textposition='middle center',
         marker=dict(
@@ -785,7 +807,13 @@ def create_overview_company_size_treemap(df, metrics, metric, display_metric, ye
     )
     
     # Format hover template
-    unit = '%' if display_metric == 'Avg. Profit margin %' else ''
+    # Determine unit based on metric type
+    if display_metric == 'Avg. Profit margin %':
+        unit = '%'
+    elif display_metric in ['Total Revenue', 'Total Cost', 'Total Profit', 'Avg. Revenue per company', 'Avg. Cost per company', 'Avg. Profit per company', 'Avg. Revenue/employee', 'Avg. Cost/employee', 'Avg. Profit/employee']:
+        unit = ' MNOK'
+    else:
+        unit = ''
     hover_template = f"""
     <b>%{{label}} employees</b><br>
     {display_metric}: %{{value:.1f}}{unit}<br>
@@ -811,6 +839,12 @@ def create_overview_company_size_treemap(df, metrics, metric, display_metric, ye
     # Update traces
     fig.update_traces(
         hovertemplate=hover_template,
+        hoverlabel=dict(
+            font=dict(size=16),
+            bordercolor="white",
+            bgcolor="rgba(255,255,255,0.95)", 
+            align="left"
+        ),
         texttemplate=text_template,
         textposition='middle center',
         marker=dict(
