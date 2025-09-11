@@ -20,24 +20,35 @@ def get_info_expander_content():
             font-size: 15px;
             line-height: 1.6;
         '>
-            <b>What:</b> This tool is built to analyse top-level accounting data from Norwegian architecture firms using a treemap structure for easy visualisation.<br>
-            </br> 
-            <b>Why:</b> Its purpose is to make it easier to find and assess the financial performance of individual firms and the industry as a whole, rather than having to manually sift through spreadsheets or webpages. In particular, I've built this tool for CEO's and CFO's in architecture firms that want to benchmark their own performance against industry colleagues / competitors.<br>
+            <b>What:</b> ARKOUNT is a simple financial dashboard for analysing top-level accounting numbers from Norwegian architecture firms. Data comes from publicly available sources.<br>
             </br>
-            <b>Who:</b> This tool was built by <a href="https://www.linkedin.com/in/sturla-roysland/" target="_blank" style="color: #0077B5; text-decoration: underline;">Sturla Røysland</a> using Claude.ai, Visual Studio, Streamlit, Github, and various Python libraries.<br>
-            </br>        
+            <b>Why:</b> Built to make basic financial benchmarking for anyone interested. Instead of browsing tables and spreadsheets, you can instantly compare performance across company sizes, regions, years, and metrics.<br>
+            </br>
+            <b>Who:</b> This tool was built by <a href="https://www.linkedin.com/in/sturla-roysland/" target="_blank" style="color: #0077B5; text-decoration: underline;">Sturla Røysland</a> using Claude Code, VS Code, Streamlit, Plotly, and Github.<br>
+            </br>
+            <b>Market:</b> Norway<br>
             <b>Industry:</b> Architecture<br>
             <b>Employee range:</b> 5-250<br>
             <b>Fiscal years:</b> 2023 + 2024<br>
-            <b>Last update:</b> Aug 2025<br>
+            <b>Last update:</b> Sep 2025<br>
             </br>
-            <b>How to use:</b> In the left-hand filter section, you can limit data based on information like company, location, employees, revenue, or profit margin. In the chart below, you can select the analysis type using the radio buttons, and analysis metric using the drop-down. You can even compare specific companies by selecting them in the "Companies" drop-down. Below the treemap, there's a table with searchable data that can be downloaded to .csv. The "Filter summary" shows the current selection relative to the total.<br>
+            <b>How to use:</b> Use the sidebar filters to narrow down companies by name, region, location, employee size, revenue ranges, or profit margins. The main dashboard has three analysis tabs:<br>
             </br>
-            <b>Comments:</b> Some of the companies featured in the list may or may not be classical "architecture companies", but are included based on their self-reported industry in public registries. Equally, some of the orgs are parent companies for one or more actual firms. Importantly, while the financial numbers are from 2023, the employee numbers are whatever was reported as of Feb 18, 2025. Some companies may get a very low or high revenue/cost/profit per employee based on this, but on average the numbers should make sense. When looking at "Profit", companies with negative yearly results will not be displayed in the treemap, but you can see stats in the table below.<br>
+            <b>Companies / Bar chart:</b> Familiar visual representation of performance across various metrics. Focus on comparing segments.<br>
             </br>
-            <b>Suggestions:</b> If you like this tool and have suggestions for how it can be improved, then please reach out to me on <a href="https://www.linkedin.com/in/sturla-roysland/" target="_blank" style="color: #0077B5; text-decoration: underline;">LinkedIn</a><br> 
-            </br>                
-            <b>Disclaimer:</b> All data featured here is publicly open and available online, so this is simply a representation of said data. If you don't want your company to be featured in the dataset, then simply reach out to me on <a href="https://www.linkedin.com/in/sturla-roysland/" target="_blank" style="color: #0077B5; text-decoration: underline;">LinkedIn</a>, and I will remove it without discussion.<br>
+            <b>Companies / Treemap:</b> Tiled representation of positive values for individual companies, where the largest tile = largest value for each metric. PS: Cannot show negative values, eg. negative profits.<br>
+            </br>
+            <b>Region / Treemap:</b> Tiled representation of positive values for regions and locations (counties and cities), where the largest tile = largest value for each metric. PS: Cannot show negative values, eg. negative profits.<br>
+            </br>
+            <b>Summary:</b> Below the company diagrams is a summary showing the overall average and median for the active filter + metric, and the active filter + metric + diagram count. You can use these to see full average and median stats for a specific selection like <i>"Region: Oslo, Metric: Profit margin %, Period: 2024"</i>, or the same but further limited by the number of companies displayed in the diagram above (eg. if you wanted to see Top 10 or Top 100).<br>
+            </br>
+            <b>Disclaimer:</b> The featured companies all share the same industry code. Landscape and Interior architects have been removed as we want to compare "apples to apples". Parent companies are also removed. Accounting data is from 2023-2024. Employee counts reflect August 2025 reporting. Some companies invoice tremendous amounts of sub-contractors through their own firm, which will heavily skew revenue and cost. Any metric "per employee" is also affected by both data limitations, so take those with a grain of salt.<br>
+            </br>
+            <b>Best metric:</b> All in all, the most important and precise metric is "Profit margin %" <i>(Profit divided by Revenue)</i>. This gives the simplest indicator of a company's overall financial health. However, it doesn't reveal the true long-term financial health of any given company. To assess that, we need both wider and deeper data. These are top-level numbers only, not a comprehensive breakdown.<br>
+            </br>
+            <b>Full breakdown:</b> If you're interested in delving deeper into your own firm's data, I suggest checking out my other app/service ARKEMY: <a href="http://www.arkemy.app" target="_blank" style="color: #0077B5; text-decoration: underline;">www.arkemy.app</a><br>
+            </br>
+            <b>Suggestions:</b> If you like this tool, find any bugs, or have improvement suggestions: please reach out to me on <a href="https://www.linkedin.com/in/sturla-roysland/" target="_blank" style="color: #0077B5; text-decoration: underline;">LinkedIn</a><br>
         </p>
     </div>
     """

@@ -61,10 +61,15 @@ def create_visualization(metrics, df):
                 period_companies = df[df['Revenue year'] == selected_year]['Company'].nunique()
             
             # Company limit slider with period-specific max
-            num_companies = st.slider(f'Chart count:', 
-                                    min_value=1, 
-                                    max_value=period_companies, 
-                                    value=min(100, period_companies))
+            if period_companies == 1:
+                # If only 1 company, show a disabled text instead of slider
+                st.text(f'Chart count: 1 (only 1 company available)')
+                num_companies = 1
+            else:
+                num_companies = st.slider(f'Chart count:', 
+                                        min_value=1, 
+                                        max_value=period_companies, 
+                                        value=min(100, period_companies))
   
   # Calculate weighted averages for each company
   def calculate_weighted_average(company_data, metric):
