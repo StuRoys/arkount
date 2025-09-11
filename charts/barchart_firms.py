@@ -64,7 +64,7 @@ def create_visualization(metrics, df):
             num_companies = st.slider(f'Chart count:', 
                                     min_value=1, 
                                     max_value=period_companies, 
-                                    value=min(10, period_companies))
+                                    value=min(100, period_companies))
   
   # Calculate weighted averages for each company
   def calculate_weighted_average(company_data, metric):
@@ -311,15 +311,15 @@ def create_visualization(metrics, df):
                       company_year_metrics['Cost/Employee (NOK)'].iloc[0] / 1000000  # Cost/Employee in MNOK
                   ])
           
-          # Format text for year bars
+          # Format text for year bars - values above bars
           if display_metric == 'Profit margin %':
-              year_text = [f"{v:.2f}%" for v in year_metrics[metric]]
+              year_text = [f"{v:.1f}%" for v in year_metrics[metric]]
           elif display_metric in ['Profit total', 'Revenue total', 'Cost total']:
-              year_text = [f"{v/1000000:.1f} MNOK" for v in year_metrics[metric]]
+              year_text = [f"{v/1000000:.1f}M" for v in year_metrics[metric]]
           elif display_metric in ['Profit/employee', 'Revenue/employee', 'Cost/employee']:
-              year_text = [f"{v/1000000:.2f} MNOK" for v in year_metrics[metric]]
+              year_text = [f"{v/1000000:.1f}M" for v in year_metrics[metric]]
           else:
-              year_text = [f"{v:.2f}" for v in year_metrics[metric]]
+              year_text = [f"{v:.1f}" for v in year_metrics[metric]]
           
           # Create hover template
           # Determine unit based on metric type
@@ -353,7 +353,7 @@ def create_visualization(metrics, df):
               y=year_metrics[metric],
               name=f'{year}',
               text=year_text,
-              textposition='outside',
+              textposition='outside',  # Values above bars
               textfont=dict(size=12, color='black'),
               hovertemplate=hover_template,
               hoverlabel=dict(
@@ -416,13 +416,13 @@ def create_visualization(metrics, df):
                   avg_cost_per_emp / 1000000  # Cost/Employee in MNOK
               ])
       
-      # Format text for Average bars
+      # Format text for Average bars - values above bars
       if display_metric == 'Profit margin %':
           avg_text = [f"{v:.1f}%" for v in company_averages.values]
       elif display_metric in ['Profit total', 'Revenue total', 'Cost total']:
-          avg_text = [f"{v/1000000:.1f} MNOK" for v in company_averages.values]
+          avg_text = [f"{v/1000000:.1f}M" for v in company_averages.values]
       elif display_metric in ['Profit/employee', 'Revenue/employee', 'Cost/employee']:
-          avg_text = [f"{v/1000000:.2f} MNOK" for v in company_averages.values]
+          avg_text = [f"{v/1000000:.1f}M" for v in company_averages.values]
       else:
           avg_text = [f"{v:.1f}" for v in company_averages.values]
       
@@ -452,7 +452,7 @@ def create_visualization(metrics, df):
           y=company_averages.values,
           name='Average',
           text=avg_text,
-          textposition='outside',
+          textposition='outside',  # Values above bars
           textfont=dict(size=12, color='black'),
           hovertemplate=avg_hover_template,
           hoverlabel=dict(
@@ -605,9 +605,11 @@ def create_visualization(metrics, df):
               font=dict(size=14, color='#34495e')
           ),
           height=600,
-          showlegend=True,
+          showlegend=False,  # Hide legend since labels are now inside bars
           xaxis_tickangle=45,
           barmode='group',  # Side-by-side bars
+          bargap=0.15,  # Space between different x-axis categories
+          bargroupgap=0.1,  # Space between bars within same category (between years)
           xaxis=dict(
               tickfont=dict(size=14, color='#34495e')
           ),

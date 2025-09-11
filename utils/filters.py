@@ -56,8 +56,8 @@ def apply_filters(df, show_info_callback=None):
     max_margin = math.ceil(profit_margins.max())
     
     # Add some padding and reasonable bounds
-    min_margin = max(min_margin - 10, -100)  # Don't go below -100%
-    max_margin = min(max_margin + 50, 100)   # Don't go above 100%
+    min_margin = max(min_margin - 1, -100)  # Don't go below -100%
+    max_margin = min(max_margin + 10, 100)   # Don't go above 100%
     
     profit_margin_range = st.sidebar.slider(
         'Profit Margin Range (%)',
