@@ -158,30 +158,8 @@ def create_visualization(metrics, df):
   # Import plotly express for color scales
   import plotly.express as px
   
-  def get_breakpoint_color(value):
-      """Map a profit margin value to a color using defined breakpoints with direct color assignment"""
-      # Direct color assignment - NO YELLOW/ORANGE FOR NEGATIVES!
-      
-      if value <= -30:
-          return '#8B0000'  # Dark red - severe losses
-      elif -30 < value <= -20:
-          return '#B22222'  # Fire brick red
-      elif -20 < value <= -10:
-          return '#DC143C'  # Crimson red
-      elif -10 < value <= -5:
-          return '#FF6B6B'  # Light red
-      elif -5 < value <= 0:
-          return '#FF9999'  # Very light red - STILL LOSSES!
-      elif 0 < value <= 5:
-          return '#FFFF99'  # Light yellow - marginal/breakeven
-      elif 5 < value <= 10:
-          return '#90EE90'  # Light green
-      elif 10 < value <= 20:
-          return '#32CD32'  # Lime green
-      elif 20 < value <= 30:
-          return '#228B22'  # Forest green
-      else:  # value > 30
-          return '#006400'  # Dark green - EXCEPTIONAL!
+  # Import centralized styling functions
+  from utils.chartstyles import get_profit_margin_color, get_profit_total_color, get_profit_employee_color
   
   if year_selection == 'Average':
       # Get diverging color scale with 0 as midpoint for profit margins
@@ -278,7 +256,10 @@ def create_visualization(metrics, df):
           ),
           customdata=avg_hover_data,
           marker=dict(
-              color=[get_breakpoint_color(value) for value in df_viz['Value']] if display_metric == 'Profit margin %' else [px.colors.sample_colorscale('RdYlGn', [0.5])[0] for _ in df_viz['Company']],
+              color=[get_profit_margin_color(value) for value in df_viz['Value']] if display_metric == 'Profit margin %' else 
+                     [get_profit_total_color(value) for value in df_viz['Value']] if display_metric == 'Profit total' else
+                     [get_profit_employee_color(value) for value in df_viz['Value']] if display_metric == 'Profit/employee' else
+                     [px.colors.sample_colorscale('RdYlGn', [0.5])[0] for _ in df_viz['Company']],
               cornerradius=3
           )
       ))
@@ -386,7 +367,10 @@ def create_visualization(metrics, df):
               ),
               customdata=hover_data,
               marker=dict(
-                  color=[get_breakpoint_color(value) for value in year_metrics[metric]] if display_metric == 'Profit margin %' else colors.get(str(year), '#6c757d'),
+                  color=[get_profit_margin_color(value) for value in year_metrics[metric]] if display_metric == 'Profit margin %' else 
+                         [get_profit_total_color(value) for value in year_metrics[metric]] if display_metric == 'Profit total' else
+                         [get_profit_employee_color(value) for value in year_metrics[metric]] if display_metric == 'Profit/employee' else
+                         colors.get(str(year), '#6c757d'),
                   cornerradius=3
               )
           ))
@@ -482,7 +466,10 @@ def create_visualization(metrics, df):
           ),
           customdata=avg_hover_data,
           marker=dict(
-              color=[get_breakpoint_color(value) for value in company_averages.values] if display_metric == 'Profit margin %' else colors['Average'],
+              color=[get_profit_margin_color(value) for value in company_averages.values] if display_metric == 'Profit margin %' else 
+                     [get_profit_total_color(value) for value in company_averages.values] if display_metric == 'Profit total' else
+                     [get_profit_employee_color(value) for value in company_averages.values] if display_metric == 'Profit/employee' else
+                     colors['Average'],
               cornerradius=3
           )
       ))
@@ -539,7 +526,13 @@ def create_visualization(metrics, df):
       # Single year: use breakpoint colors for profit margins, Turbo for others
       if display_metric == 'Profit margin %':
           # Use breakpoint colors for profit margins
-          bar_colors = [get_breakpoint_color(value) for value in metrics_viz[metric]]
+          bar_colors = [get_profit_margin_color(value) for value in metrics_viz[metric]]
+      elif display_metric == 'Profit total':
+          # Use breakpoint colors for profit totals
+          bar_colors = [get_profit_total_color(value) for value in metrics_viz[metric]]
+      elif display_metric == 'Profit/employee':
+          # Use breakpoint colors for profit per employee
+          bar_colors = [get_profit_employee_color(value) for value in metrics_viz[metric]]
       else:
           # Use Turbo color scale for other metrics
           turbo_colors = px.colors.sequential.Turbo

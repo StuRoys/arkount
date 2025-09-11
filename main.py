@@ -3,11 +3,11 @@
 import streamlit as st
 import pandas as pd
 import os
-from utils.visualizations import create_visualization
+from charts.barchart_firms import create_visualization
 from utils.filters import apply_filters
 # Removed unused imports - all functionality now in overview page
-from utils.treemap_overview import create_overview_treemap
-from utils.treemap_overview_grouped import create_overview_grouped_treemap
+from charts.treemap_firms import create_overview_treemap
+from charts.treemap_region import create_overview_grouped_treemap
 from utils.description import get_info_expander_content
 
 st.set_page_config(
