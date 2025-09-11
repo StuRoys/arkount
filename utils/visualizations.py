@@ -624,8 +624,23 @@ def create_visualization(metrics, df):
               top_companies_avg = df_viz['Value'].mean()
               top_companies_data_label = f"Top {num_companies} Companies (Weighted Average)"
           elif year_selection == 'Combined':
-              # Use the company_averages for top companies average
-              top_companies_avg = company_averages.mean()
+              # Calculate weighted average for top companies like overall metrics
+              if metric == 'Profit Margin (%)':
+                  # For profit margin: total profit / total revenue of top companies
+                  top_companies_data = df_viz
+                  total_profit = top_companies_data['Profit'].sum()
+                  total_revenue = top_companies_data['Revenue'].sum()
+                  
+                  # Debug: Compare with overall calculation
+                  st.write(f"DEBUG Top X: Companies={len(top_companies_data)}, Profit={total_profit:,.0f}, Revenue={total_revenue:,.0f}")
+                  
+                  if total_revenue > 0:
+                      top_companies_avg = (total_profit / total_revenue) * 100
+                  else:
+                      top_companies_avg = 0
+              else:
+                  # For other metrics, use simple mean of company averages
+                  top_companies_avg = company_averages.mean()
               top_companies_data_label = f"Top {num_companies} Companies (Weighted Average)"
           else:
               # Single year
@@ -672,6 +687,11 @@ def create_visualization(metrics, df):
                       if metric == 'Profit Margin (%)':
                           total_profit = year_data['Profit'].sum()
                           total_revenue = year_data['Revenue'].sum()
+                          
+                          # Debug: Compare with Top X calculation
+                          if year == 2024:
+                              st.write(f"DEBUG Overall {year}: Companies={len(year_data)}, Profit={total_profit:,.0f}, Revenue={total_revenue:,.0f}")
+                          
                           if total_revenue > 0:
                               year_averages[year] = (total_profit / total_revenue) * 100
                           else:
