@@ -87,3 +87,75 @@ YEAR_COLORS = {'2023': '#e74c3c', '2024': '#3498db', 'Average': '#9b59b6'}  # Mo
 def get_year_color(year):
     """Get color for a specific year"""
     return YEAR_COLORS.get(str(year), '#95a5a6')  # Default grey for unknown years
+
+def interpolate_color(value, color_stops):
+    """
+    Interpolate between color stops based on value
+    color_stops: list of (value, color) tuples
+    """
+    # Sort color stops by value
+    color_stops = sorted(color_stops, key=lambda x: x[0])
+    
+    # Handle edge cases
+    if value <= color_stops[0][0]:
+        return color_stops[0][1]
+    if value >= color_stops[-1][0]:
+        return color_stops[-1][1]
+    
+    # Find the two color stops to interpolate between
+    for i in range(len(color_stops) - 1):
+        if color_stops[i][0] <= value <= color_stops[i + 1][0]:
+            # Linear interpolation between colors
+            v1, c1 = color_stops[i]
+            v2, c2 = color_stops[i + 1]
+            
+            # Calculate interpolation factor (0 to 1)
+            factor = (value - v1) / (v2 - v1)
+            
+            # Convert hex colors to RGB for interpolation
+            def hex_to_rgb(hex_color):
+                hex_color = hex_color.lstrip('#')
+                return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+            
+            def rgb_to_hex(rgb):
+                return '#{:02x}{:02x}{:02x}'.format(int(rgb[0]), int(rgb[1]), int(rgb[2]))
+            
+            rgb1 = hex_to_rgb(c1)
+            rgb2 = hex_to_rgb(c2)
+            
+            # Interpolate each RGB channel
+            interpolated_rgb = (
+                rgb1[0] + (rgb2[0] - rgb1[0]) * factor,
+                rgb1[1] + (rgb2[1] - rgb1[1]) * factor,
+                rgb1[2] + (rgb2[2] - rgb1[2]) * factor
+            )
+            
+            return rgb_to_hex(interpolated_rgb)
+    
+    return color_stops[0][1]  # Fallback
+
+def get_smooth_profit_margin_color(value, fixed_range=True):
+    """
+    Get a smooth interpolated color for profit margin values
+    If fixed_range=True, uses -30 to +30 range for consistent colors
+    """
+    if fixed_range:
+        # Define color stops matching the existing breakpoint colors
+        color_stops = [
+            (-30, '#8B0000'),  # Dark red - severe losses
+            (-20, '#B22222'),  # Fire brick red
+            (-10, '#DC143C'),  # Crimson red
+            (-5, '#FF6B6B'),   # Light red
+            (0, '#FFFF99'),    # Light yellow - breakeven
+            (5, '#90EE90'),    # Light green
+            (10, '#32CD32'),   # Lime green
+            (20, '#228B22'),   # Forest green
+            (30, '#006400')    # Dark green - exceptional
+        ]
+        
+        # Clamp value to the fixed range for consistent coloring
+        clamped_value = max(-30, min(30, value))
+        return interpolate_color(clamped_value, color_stops)
+    else:
+        # Use the original discrete function for comparison
+        return get_profit_margin_color(value)

@@ -159,12 +159,9 @@ def create_visualization(metrics, df):
   import plotly.express as px
   
   # Import centralized styling functions
-  from utils.chartstyles import get_profit_margin_color, get_profit_total_color, get_profit_employee_color
+  from utils.chartstyles import get_profit_margin_color, get_profit_total_color, get_profit_employee_color, get_smooth_profit_margin_color
   
   if year_selection == 'Average':
-      # Get diverging color scale with 0 as midpoint for profit margins
-      diverging_colors = px.colors.diverging.RdBu  # Red for negative, Blue for positive
-      
       # Create hover data for Average view using weighted averages
       avg_hover_data = []
       for company in df_viz['Company']:
@@ -256,7 +253,7 @@ def create_visualization(metrics, df):
           ),
           customdata=avg_hover_data,
           marker=dict(
-              color=[get_profit_margin_color(value) for value in df_viz['Value']] if display_metric == 'Profit margin %' else 
+              color=[get_smooth_profit_margin_color(value) for value in df_viz['Value']] if display_metric == 'Profit margin %' else 
                      [get_profit_total_color(value) for value in df_viz['Value']] if display_metric == 'Profit total' else
                      [get_profit_employee_color(value) for value in df_viz['Value']] if display_metric == 'Profit/employee' else
                      [px.colors.sample_colorscale('RdYlGn', [0.5])[0] for _ in df_viz['Company']],
@@ -367,7 +364,7 @@ def create_visualization(metrics, df):
               ),
               customdata=hover_data,
               marker=dict(
-                  color=[get_profit_margin_color(value) for value in year_metrics[metric]] if display_metric == 'Profit margin %' else 
+                  color=[get_smooth_profit_margin_color(value) for value in year_metrics[metric]] if display_metric == 'Profit margin %' else 
                          [get_profit_total_color(value) for value in year_metrics[metric]] if display_metric == 'Profit total' else
                          [get_profit_employee_color(value) for value in year_metrics[metric]] if display_metric == 'Profit/employee' else
                          colors.get(str(year), '#6c757d'),
@@ -466,7 +463,7 @@ def create_visualization(metrics, df):
           ),
           customdata=avg_hover_data,
           marker=dict(
-              color=[get_profit_margin_color(value) for value in company_averages.values] if display_metric == 'Profit margin %' else 
+              color=[get_smooth_profit_margin_color(value) for value in company_averages.values] if display_metric == 'Profit margin %' else 
                      [get_profit_total_color(value) for value in company_averages.values] if display_metric == 'Profit total' else
                      [get_profit_employee_color(value) for value in company_averages.values] if display_metric == 'Profit/employee' else
                      colors['Average'],
@@ -523,10 +520,10 @@ def create_visualization(metrics, df):
       <extra></extra>
       """
       
-      # Single year: use breakpoint colors for profit margins, Turbo for others
+      # Single year: use smooth colors for profit margins, breakpoint colors for other profit metrics, Turbo for others
       if display_metric == 'Profit margin %':
-          # Use breakpoint colors for profit margins
-          bar_colors = [get_profit_margin_color(value) for value in metrics_viz[metric]]
+          # Use smooth interpolated colors for profit margins
+          bar_colors = [get_smooth_profit_margin_color(value) for value in metrics_viz[metric]]
       elif display_metric == 'Profit total':
           # Use breakpoint colors for profit totals
           bar_colors = [get_profit_total_color(value) for value in metrics_viz[metric]]
