@@ -51,10 +51,20 @@ def create_visualization(metrics, df):
   available_years = sorted(df['Revenue year'].unique().tolist())
 
   with col3:
-
-            # Company limit slider with min=1 and dynamic max
-            total_companies = df['Company'].nunique()
-            num_companies = st.slider('Chart count:', min_value=0, max_value=total_companies, value=min(10, total_companies))
+            # Dynamic company count based on selected period
+            if year_selection in ['Average', 'Combined']:
+                # For Average/Combined: all companies across all years
+                period_companies = df['Company'].nunique()
+            else:
+                # For single year: companies in that specific year
+                selected_year = int(year_selection)
+                period_companies = df[df['Revenue year'] == selected_year]['Company'].nunique()
+            
+            # Company limit slider with period-specific max
+            num_companies = st.slider(f'Chart count:', 
+                                    min_value=1, 
+                                    max_value=period_companies, 
+                                    value=min(10, period_companies))
   
   # Calculate weighted averages for each company
   def calculate_weighted_average(company_data, metric):
@@ -148,7 +158,35 @@ def create_visualization(metrics, df):
   # Import plotly express for color scales
   import plotly.express as px
   
+  def get_breakpoint_color(value):
+      """Map a profit margin value to a color using defined breakpoints with direct color assignment"""
+      # Direct color assignment - NO YELLOW/ORANGE FOR NEGATIVES!
+      
+      if value <= -30:
+          return '#8B0000'  # Dark red - severe losses
+      elif -30 < value <= -20:
+          return '#B22222'  # Fire brick red
+      elif -20 < value <= -10:
+          return '#DC143C'  # Crimson red
+      elif -10 < value <= -5:
+          return '#FF6B6B'  # Light red
+      elif -5 < value <= 0:
+          return '#FF9999'  # Very light red - STILL LOSSES!
+      elif 0 < value <= 5:
+          return '#FFFF99'  # Light yellow - marginal/breakeven
+      elif 5 < value <= 10:
+          return '#90EE90'  # Light green
+      elif 10 < value <= 20:
+          return '#32CD32'  # Lime green
+      elif 20 < value <= 30:
+          return '#228B22'  # Forest green
+      else:  # value > 30
+          return '#006400'  # Dark green - EXCEPTIONAL!
+  
   if year_selection == 'Average':
+      # Get diverging color scale with 0 as midpoint for profit margins
+      diverging_colors = px.colors.diverging.RdBu  # Red for negative, Blue for positive
+      
       # Create hover data for Average view using weighted averages
       avg_hover_data = []
       for company in df_viz['Company']:
@@ -240,7 +278,7 @@ def create_visualization(metrics, df):
           ),
           customdata=avg_hover_data,
           marker=dict(
-              color=px.colors.sequential.Turbo[len(px.colors.sequential.Turbo)//2],
+              color=[get_breakpoint_color(value) for value in df_viz['Value']] if display_metric == 'Profit margin %' else [px.colors.sample_colorscale('RdYlGn', [0.5])[0] for _ in df_viz['Company']],
               cornerradius=3
           )
       ))
@@ -348,7 +386,7 @@ def create_visualization(metrics, df):
               ),
               customdata=hover_data,
               marker=dict(
-                  color=colors.get(str(year), '#6c757d'),
+                  color=[get_breakpoint_color(value) for value in year_metrics[metric]] if display_metric == 'Profit margin %' else colors.get(str(year), '#6c757d'),
                   cornerradius=3
               )
           ))
@@ -444,7 +482,7 @@ def create_visualization(metrics, df):
           ),
           customdata=avg_hover_data,
           marker=dict(
-              color=colors['Average'],
+              color=[get_breakpoint_color(value) for value in company_averages.values] if display_metric == 'Profit margin %' else colors['Average'],
               cornerradius=3
           )
       ))
@@ -498,15 +536,20 @@ def create_visualization(metrics, df):
       <extra></extra>
       """
       
-      # Single year: use Turbo color scale
-      turbo_colors = px.colors.sequential.Turbo
-      num_companies = len(df_viz['Company'])
-      if num_companies == 1:
-          bar_colors = [turbo_colors[len(turbo_colors)//2]]
+      # Single year: use breakpoint colors for profit margins, Turbo for others
+      if display_metric == 'Profit margin %':
+          # Use breakpoint colors for profit margins
+          bar_colors = [get_breakpoint_color(value) for value in metrics_viz[metric]]
       else:
-          # Map companies to Turbo color scale
-          color_indices = [int(i * (len(turbo_colors)-1) / (num_companies-1)) for i in range(num_companies)]
-          bar_colors = [turbo_colors[i] for i in color_indices]
+          # Use Turbo color scale for other metrics
+          turbo_colors = px.colors.sequential.Turbo
+          num_companies = len(df_viz['Company'])
+          if num_companies == 1:
+              bar_colors = [turbo_colors[len(turbo_colors)//2]]
+          else:
+              # Map companies to Turbo color scale
+              color_indices = [int(i * (len(turbo_colors)-1) / (num_companies-1)) for i in range(num_companies)]
+              bar_colors = [turbo_colors[i] for i in color_indices]
       
       fig.add_trace(go.Bar(
           x=df_viz['Company'],
@@ -621,7 +664,19 @@ def create_visualization(metrics, df):
   with st.container(border=True):
           # Calculate "Top X Companies" average for displayed data
           if year_selection == 'Average':
-              top_companies_avg = df_viz['Value'].mean()
+              if metric == 'Profit Margin (%)':
+                  # For profit margin: use weighted calculation like other views
+                  # Get the actual companies from df_viz and calculate from original data
+                  top_companies_data = df[df['Company'].isin(df_viz['Company'])]
+                  total_profit = top_companies_data['Profit'].sum()
+                  total_revenue = top_companies_data['Revenue'].sum()
+                  if total_revenue > 0:
+                      top_companies_avg = (total_profit / total_revenue) * 100
+                  else:
+                      top_companies_avg = 0
+              else:
+                  # For other metrics, use the calculated weighted averages
+                  top_companies_avg = df_viz['Value'].mean()
               top_companies_data_label = f"Top {num_companies} Companies (Weighted Average)"
           elif year_selection == 'Combined':
               # Calculate weighted average for top companies like overall metrics
@@ -630,9 +685,6 @@ def create_visualization(metrics, df):
                   top_companies_data = df_viz
                   total_profit = top_companies_data['Profit'].sum()
                   total_revenue = top_companies_data['Revenue'].sum()
-                  
-                  # Debug: Compare with overall calculation
-                  st.write(f"DEBUG Top X: Companies={len(top_companies_data)}, Profit={total_profit:,.0f}, Revenue={total_revenue:,.0f}")
                   
                   if total_revenue > 0:
                       top_companies_avg = (total_profit / total_revenue) * 100
@@ -644,7 +696,17 @@ def create_visualization(metrics, df):
               top_companies_data_label = f"Top {num_companies} Companies (Weighted Average)"
           else:
               # Single year
-              top_companies_avg = metrics_viz[metric].mean()
+              if metric == 'Profit Margin (%)':
+                  # For profit margin: use weighted calculation like overall metrics
+                  total_profit = df_viz['Profit'].sum()
+                  total_revenue = df_viz['Revenue'].sum()
+                  if total_revenue > 0:
+                      top_companies_avg = (total_profit / total_revenue) * 100
+                  else:
+                      top_companies_avg = 0
+              else:
+                  # For other metrics, use simple mean
+                  top_companies_avg = metrics_viz[metric].mean()
               top_companies_data_label = f"Top {num_companies} Companies ({year_selection})"
           
           # Format the top companies average for display
@@ -687,10 +749,6 @@ def create_visualization(metrics, df):
                       if metric == 'Profit Margin (%)':
                           total_profit = year_data['Profit'].sum()
                           total_revenue = year_data['Revenue'].sum()
-                          
-                          # Debug: Compare with Top X calculation
-                          if year == 2024:
-                              st.write(f"DEBUG Overall {year}: Companies={len(year_data)}, Profit={total_profit:,.0f}, Revenue={total_revenue:,.0f}")
                           
                           if total_revenue > 0:
                               year_averages[year] = (total_profit / total_revenue) * 100

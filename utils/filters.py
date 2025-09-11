@@ -108,6 +108,16 @@ def apply_filters(df, show_info_callback=None):
     
     st.sidebar.subheader('Filter Summary')
     st.sidebar.text(f"Companies: {filtered_companies} / {total_companies} ({(filtered_companies/total_companies*100):.1f}%)")
+    
+    # Show year-specific company counts
+    available_years = sorted(filtered_df['Revenue year'].unique())
+    if len(available_years) > 1:
+        year_counts = []
+        for year in available_years:
+            year_companies = filtered_df[filtered_df['Revenue year'] == year]['Company'].nunique()
+            year_counts.append(f"{year}: {year_companies}")
+        st.sidebar.text("By year: " + ", ".join(year_counts))
+    
     st.sidebar.text(f"Employees: {filtered_employees:.0f} / {total_employees:.0f} ({(filtered_employees/total_employees*100):.1f}%)")
     st.sidebar.text(f"Avg Employees: {filtered_df['Employees'].mean():,.1f}")
     
