@@ -4,13 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-ARKOUNT is a Streamlit-based data visualization dashboard for analyzing Norwegian architecture industry financial data. It displays company financial metrics through interactive treemaps and provides comprehensive filtering capabilities.
+ARKOUNT is a Streamlit-based data visualization dashboard for analyzing Norwegian architecture industry financial data. It displays company financial metrics through interactive treemaps, bar charts, and tabular views with comprehensive filtering capabilities.
 
 ## Running the Application
 
 ```bash
-# Install dependencies
-pip install -r requirements.txt
+# Install dependencies using pip3
+pip3 install -r requirements.txt
 
 # Run the Streamlit app
 streamlit run main.py
@@ -18,67 +18,75 @@ streamlit run main.py
 
 The application will be available at `http://localhost:8501`.
 
-## Project Architecture
+## Current Architecture
 
 ### Core Structure
-- `main.py`: Main Streamlit application entry point
-- `utils/`: Utility modules for different visualization and data processing functions
-  - `filters.py`: Sidebar filtering functionality (company, region, location, employee size, revenue ranges, profit margin)
-  - `treemap.py`: Individual company treemap visualizations
-  - `treemap_grouped.py`: Grouped data analysis (by region, location, company size)
-  - `visualizations.py`: Bar chart visualizations with trend analysis
-  - `description.py`: Static content for the info expander
+- `main.py`: Main Streamlit application entry point with single overview page
+- `charts/`: Visualization modules separated by chart type
+  - `barchart_firms.py`: Bar chart visualizations with year comparisons and metrics selection
+  - `treemap_firms.py`: Individual company treemap visualizations
+  - `treemap_region.py`: Regional/grouped treemap analysis
+- `utils/`: Core utility modules
+  - `filters.py`: Sidebar filtering functionality with summary statistics
+  - `chartstyles.py`: Centralized color schemes and styling functions
+  - `description.py`: Static content for the info dialog
 
-### Data Structure
-- `data/`: Contains CSV datasets
-  - Expected CSV format: Company, Location, Region, Revenue, Result, Cost, Revenue year, Employees
-  - Main application looks for `data/dataset.csv` but sample data is in `dataset_2023.csv`
-  - Revenue/Cost values are in Norwegian format (spaces as thousands separators, commas as decimal separators)
+### Data Architecture
+- Data source: `data/dataset_combined.csv` (combined multi-year dataset)
+- Expected CSV format: Company, Location, Region, Revenue, Cost, Revenue year, Employees
+- Data processing handles Norwegian number formatting (spaces as thousands separators, commas as decimal separators)
+- Company-year combinations preserved throughout the analysis pipeline
 
-### Data Processing Flow
-1. `load_data()` in main.py handles CSV parsing with Norwegian number formatting
-2. Numeric columns (Employees, Revenue, Cost) are cleaned and converted to float
-3. Profit is calculated as Revenue - Cost
-4. Data is filtered through `apply_filters()` from filters.py
-5. Metrics are calculated and displayed through various visualization modules
+### Color System Architecture
+The application uses a sophisticated profit-based color coding system:
+- **Profit Margin Colors**: `get_profit_margin_color()` - percentage-based breakpoints
+- **Profit Total Colors**: `get_profit_total_color()` - absolute NOK amount breakpoints  
+- **Profit per Employee Colors**: `get_profit_employee_color()` - per-employee NOK breakpoints
+- **Year Colors**: Consistent color mapping for multi-year comparisons
+- Color scheme: Red (losses) → Yellow (marginal) → Green (profitable)
 
-## Key Technical Details
+### Data Processing Pipeline
+1. `load_data()` handles CSV parsing with Norwegian number format conversion
+2. Revenue/Cost cleaned and converted to float, NaN values replaced with 0
+3. Profit calculated as Revenue - Cost
+4. Company-year identifiers created for display
+5. Filtering applied via `apply_filters()` with real-time summary statistics
+6. Metrics calculated preserving company-year combinations
 
-### Data Handling
-- Norwegian number formatting is handled with space/comma cleanup
-- Revenue and cost values are displayed in MNOK (millions of NOK)
-- Missing/invalid numeric values are converted to 0
-- Profit margins are calculated as (Profit/Revenue) * 100
+## Key Technical Implementation
 
-### Visualization Types
-- **Individual treemaps**: Company-level analysis with revenue, cost, profit metrics
-- **Grouped treemaps**: Analysis by region, location, or company size categories
-- **Bar charts**: Traditional bar chart analysis with trend metrics
-- **Tabular data**: Formatted financial metrics table with CSV download capability
+### Multi-Year Data Handling
+- Each company can have multiple years of data (2023, 2024, etc.)
+- Company-year combinations treated as separate entities for analysis
+- Year-over-year comparisons available in bar charts
+- "Combined" and "Average" views aggregate across years
 
-### Filter System
-- Multi-select company filtering
-- Region and location hierarchical filtering (location options change based on region)
-- Employee size ranges: 5-10, 11-25, 26-50, 51-100, 101+
-- Revenue ranges: 1-5M, 10-25M, 25-50M, 50-100M, 100M+
-- Profit margin slider: -100% to 100%
+### Visualization Architecture
+- **Bar Charts**: Metric selection, year filtering, top N companies display
+- **Individual Treemaps**: Company-level hierarchical visualization
+- **Regional Treemaps**: Grouped analysis by region/location/company size
+- All charts use consistent profit-based color coding from `chartstyles.py`
 
-### UI Components
-- Two-tab layout: "Individual Data" and "Grouped Data"
-- Info expander with app description and usage instructions
-- Sidebar with comprehensive filtering options and summary statistics
-- Interactive Plotly treemaps with custom hover templates
+### Performance Considerations
+- Data filtering optimized to preserve company-year granularity
+- Metrics calculations performed on filtered datasets
+- Chart rendering uses Plotly for interactive performance
+
+## Current Data Structure
+- Primary dataset: `data/dataset_combined.csv`
+- Multi-year architecture with company-year as the primary key
+- Norwegian financial data formatting with automatic conversion
+- Revenue/Cost displayed in actual NOK values (not MNOK as previously documented)
 
 ## Dependencies
-- streamlit>=1.30.0: Web app framework
-- pandas>=2.0.0: Data manipulation
+- streamlit>=1.30.0: Web application framework
+- pandas>=2.0.0: Data manipulation and analysis
 - numpy>=1.24.0: Numerical computations
 - plotly>=5.15.0: Interactive visualizations
 - openpyxl>=3.1.2: Excel file support
 
 ## Development Notes
-- The application expects a single CSV file at `data/dataset.csv`
-- All monetary values should be in Norwegian format in the source data
-- Company size categorization is hardcoded in `treemap_grouped.py:315-332`
-- Custom CSS styling is applied inline for the info expander
-- Error handling is implemented for data loading failures
+- Color functions in `chartstyles.py` must maintain consistent red→yellow→green profit scheme
+- When adding new metrics, consider adding corresponding color function if profit-related
+- Multi-year data requires careful handling of company-year combinations
+- Custom CSS in `main.py` provides compact UI layout optimized for dashboard use
