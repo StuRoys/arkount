@@ -159,7 +159,10 @@ def create_visualization(metrics, df):
   import plotly.express as px
   
   # Import centralized styling functions
-  from utils.chartstyles import get_profit_margin_color, get_profit_total_color, get_profit_employee_color, get_smooth_profit_margin_color
+  from utils.chartstyles import (get_profit_margin_color, get_profit_total_color, get_profit_employee_color, 
+                                 get_smooth_profit_margin_color, get_smooth_revenue_employee_color, 
+                                 get_smooth_revenue_total_color, get_smooth_cost_employee_color, 
+                                 get_smooth_cost_total_color, get_smooth_employees_color)
   
   if year_selection == 'Average':
       # Create hover data for Average view using weighted averages
@@ -212,6 +215,8 @@ def create_visualization(metrics, df):
           avg_text = [f"{v/1000000:.1f} MNOK" for v in df_viz['Value']]
       elif display_metric in ['Profit/employee', 'Revenue/employee', 'Cost/employee']:
           avg_text = [f"{v/1000000:.2f} MNOK" for v in df_viz['Value']]
+      elif display_metric == 'Employees':
+          avg_text = [f"{v:.0f}" for v in df_viz['Value']]  # No decimals for employee count
       else:
           avg_text = [f"{v:.1f}" for v in df_viz['Value']]
       
@@ -256,7 +261,12 @@ def create_visualization(metrics, df):
               color=[get_smooth_profit_margin_color(value) for value in df_viz['Value']] if display_metric == 'Profit margin %' else 
                      [get_profit_total_color(value) for value in df_viz['Value']] if display_metric == 'Profit total' else
                      [get_profit_employee_color(value) for value in df_viz['Value']] if display_metric == 'Profit/employee' else
-                     [px.colors.sample_colorscale('RdYlGn', [0.5])[0] for _ in df_viz['Company']],
+                     [get_smooth_revenue_employee_color(value) for value in df_viz['Value']] if display_metric == 'Revenue/employee' else
+                     [get_smooth_revenue_total_color(value) for value in df_viz['Value']] if display_metric == 'Revenue total' else
+                     [get_smooth_cost_employee_color(value) for value in df_viz['Value']] if display_metric == 'Cost/employee' else
+                     [get_smooth_cost_total_color(value) for value in df_viz['Value']] if display_metric == 'Cost total' else
+                     [get_smooth_employees_color(value) for value in df_viz['Value']] if display_metric == 'Employees' else
+                     [px.colors.sample_colorscale('Viridis', [0.5])[0] for _ in df_viz['Company']],
               cornerradius=3
           )
       ))
@@ -318,6 +328,8 @@ def create_visualization(metrics, df):
               year_text = [f"{v/1000000:.1f}M" for v in year_metrics[metric]]
           elif display_metric in ['Profit/employee', 'Revenue/employee', 'Cost/employee']:
               year_text = [f"{v/1000000:.1f}M" for v in year_metrics[metric]]
+          elif display_metric == 'Employees':
+              year_text = [f"{v:.0f}" for v in year_metrics[metric]]  # No decimals for employee count
           else:
               year_text = [f"{v:.1f}" for v in year_metrics[metric]]
           
@@ -367,6 +379,11 @@ def create_visualization(metrics, df):
                   color=[get_smooth_profit_margin_color(value) for value in year_metrics[metric]] if display_metric == 'Profit margin %' else 
                          [get_profit_total_color(value) for value in year_metrics[metric]] if display_metric == 'Profit total' else
                          [get_profit_employee_color(value) for value in year_metrics[metric]] if display_metric == 'Profit/employee' else
+                         [get_smooth_revenue_employee_color(value) for value in year_metrics[metric]] if display_metric == 'Revenue/employee' else
+                         [get_smooth_revenue_total_color(value) for value in year_metrics[metric]] if display_metric == 'Revenue total' else
+                         [get_smooth_cost_employee_color(value) for value in year_metrics[metric]] if display_metric == 'Cost/employee' else
+                         [get_smooth_cost_total_color(value) for value in year_metrics[metric]] if display_metric == 'Cost total' else
+                         [get_smooth_employees_color(value) for value in year_metrics[metric]] if display_metric == 'Employees' else
                          colors.get(str(year), '#6c757d'),
                   cornerradius=3
               )
@@ -423,6 +440,8 @@ def create_visualization(metrics, df):
           avg_text = [f"{v/1000000:.1f}M" for v in company_averages.values]
       elif display_metric in ['Profit/employee', 'Revenue/employee', 'Cost/employee']:
           avg_text = [f"{v/1000000:.1f}M" for v in company_averages.values]
+      elif display_metric == 'Employees':
+          avg_text = [f"{v:.0f}" for v in company_averages.values]  # No decimals for employee count
       else:
           avg_text = [f"{v:.1f}" for v in company_averages.values]
       
@@ -466,6 +485,11 @@ def create_visualization(metrics, df):
               color=[get_smooth_profit_margin_color(value) for value in company_averages.values] if display_metric == 'Profit margin %' else 
                      [get_profit_total_color(value) for value in company_averages.values] if display_metric == 'Profit total' else
                      [get_profit_employee_color(value) for value in company_averages.values] if display_metric == 'Profit/employee' else
+                     [get_smooth_revenue_employee_color(value) for value in company_averages.values] if display_metric == 'Revenue/employee' else
+                     [get_smooth_revenue_total_color(value) for value in company_averages.values] if display_metric == 'Revenue total' else
+                     [get_smooth_cost_employee_color(value) for value in company_averages.values] if display_metric == 'Cost/employee' else
+                     [get_smooth_cost_total_color(value) for value in company_averages.values] if display_metric == 'Cost total' else
+                     [get_smooth_employees_color(value) for value in company_averages.values] if display_metric == 'Employees' else
                      colors['Average'],
               cornerradius=3
           )
@@ -496,6 +520,8 @@ def create_visualization(metrics, df):
           single_text = [f"{v/1000000:.1f} MNOK" for v in metrics_viz[metric]]
       elif display_metric in ['Profit/employee', 'Revenue/employee', 'Cost/employee']:
           single_text = [f"{v/1000000:.2f} MNOK" for v in metrics_viz[metric]]
+      elif display_metric == 'Employees':
+          single_text = [f"{v:.0f}" for v in metrics_viz[metric]]  # No decimals for employee count
       else:
           single_text = [f"{v:.1f}" for v in metrics_viz[metric]]
       
@@ -520,24 +546,30 @@ def create_visualization(metrics, df):
       <extra></extra>
       """
       
-      # Single year: use smooth colors for profit margins, breakpoint colors for other profit metrics, Turbo for others
+      # Single year: use smooth colors for all metrics
       if display_metric == 'Profit margin %':
-          # Use smooth interpolated colors for profit margins
           bar_colors = [get_smooth_profit_margin_color(value) for value in metrics_viz[metric]]
       elif display_metric == 'Profit total':
-          # Use breakpoint colors for profit totals
           bar_colors = [get_profit_total_color(value) for value in metrics_viz[metric]]
       elif display_metric == 'Profit/employee':
-          # Use breakpoint colors for profit per employee
           bar_colors = [get_profit_employee_color(value) for value in metrics_viz[metric]]
+      elif display_metric == 'Revenue/employee':
+          bar_colors = [get_smooth_revenue_employee_color(value) for value in metrics_viz[metric]]
+      elif display_metric == 'Revenue total':
+          bar_colors = [get_smooth_revenue_total_color(value) for value in metrics_viz[metric]]
+      elif display_metric == 'Cost/employee':
+          bar_colors = [get_smooth_cost_employee_color(value) for value in metrics_viz[metric]]
+      elif display_metric == 'Cost total':
+          bar_colors = [get_smooth_cost_total_color(value) for value in metrics_viz[metric]]
+      elif display_metric == 'Employees':
+          bar_colors = [get_smooth_employees_color(value) for value in metrics_viz[metric]]
       else:
-          # Use Turbo color scale for other metrics
+          # Fallback to Turbo color scale for unknown metrics
           turbo_colors = px.colors.sequential.Turbo
           num_companies = len(df_viz['Company'])
           if num_companies == 1:
               bar_colors = [turbo_colors[len(turbo_colors)//2]]
           else:
-              # Map companies to Turbo color scale
               color_indices = [int(i * (len(turbo_colors)-1) / (num_companies-1)) for i in range(num_companies)]
               bar_colors = [turbo_colors[i] for i in color_indices]
       

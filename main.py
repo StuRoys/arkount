@@ -202,7 +202,6 @@ df['Company (Year)'] = df['Company'] + ' (' + df['Revenue year'].astype(str) + '
 
 # Functions for each page
 def overview_page(metrics, df):
-    st.title("ARKOUNT: Norwegian Architecture Accounting Stats")
     
     # Visualization tabs
     tab1, tab2, tab3 = st.tabs(["Bar Chart", "Treemap", "Treemap (by region)"])

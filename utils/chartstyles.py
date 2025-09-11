@@ -159,3 +159,96 @@ def get_smooth_profit_margin_color(value, fixed_range=True):
     else:
         # Use the original discrete function for comparison
         return get_profit_margin_color(value)
+
+def get_smooth_revenue_employee_color(value):
+    """
+    Revenue per employee: use profit-style colors (green=good, red=bad)
+    Range: 0 to 2M NOK per employee
+    """
+    color_stops = [
+        (0, '#8B0000'),        # Dark red - very low revenue/employee
+        (100000, '#DC143C'),   # Crimson red - 250K
+        (500000, '#FF6B6B'),   # Light red - 500K
+        (900000, '#FFFF99'),   # Yellow - 750K
+        (1200000, "#9CF19C"),  # Light green - 1M
+        (1500000, "#31BE31"),  # Lime green - 1.5M
+        (2000000, "#004C00"),  # Forest green - 2M+
+        (3000000, "#001F00")   # Dark green - 3M+
+    ]
+    
+    clamped_value = max(0, min(2000000, value))
+    return interpolate_color(clamped_value, color_stops)
+
+def get_smooth_revenue_total_color(value):
+    """
+    Revenue total: green gradient (higher=better)
+    Range: 0 to 200M NOK
+    """
+    color_stops = [
+        (0, '#F0F8E8'),        # Very light green - no revenue
+        (5000000, '#C8E6C9'),  # Light green - 5M
+        (10000000, '#90EE90'), # Light green - 10M  
+        (25000000, '#66BB6A'), # Medium green - 25M
+        (50000000, '#32CD32'), # Lime green - 50M
+        (100000000, '#228B22'),# Forest green - 100M
+        (200000000, '#006400') # Dark green - 200M+
+    ]
+    
+    clamped_value = max(0, min(200000000, value))
+    return interpolate_color(clamped_value, color_stops)
+
+def get_smooth_cost_employee_color(value):
+    """
+    Cost per employee: red gradient (higher=worse)
+    Range: 0 to 2M NOK per employee
+    """
+    color_stops = [
+        (0, '#F5F5F5'),        # Light gray - no costs
+        (250000, '#FFCDD2'),   # Very light red - 250K
+        (500000, '#FF9999'),   # Light red - 500K
+        (100000, '#FF6B6B'),   # Medium red - 750K
+        (1500000, '#DC143C'),  # Crimson red - 1M
+        (2000000, '#B22222'),  # Fire brick red - 1.5M
+        (2500000, '#8B0000')   # Dark red - 2M+
+    ]
+    
+    clamped_value = max(0, min(2000000, value))
+    return interpolate_color(clamped_value, color_stops)
+
+def get_smooth_cost_total_color(value):
+    """
+    Cost total: red gradient (higher=worse)
+    Range: 0 to 200M NOK
+    """
+    color_stops = [
+        (0, '#F5F5F5'),         # Light gray - no costs
+        (5000000, '#FFCDD2'),   # Very light red - 5M
+        (10000000, '#FF9999'),  # Light red - 10M
+        (25000000, '#FF6B6B'),  # Medium red - 25M
+        (50000000, '#DC143C'),  # Crimson red - 50M
+        (100000000, '#B22222'), # Fire brick red - 100M
+        (200000000, '#8B0000')  # Dark red - 200M+
+    ]
+    
+    clamped_value = max(0, min(200000000, value))
+    return interpolate_color(clamped_value, color_stops)
+
+def get_smooth_employees_color(value):
+    """
+    Employees: blue gradient (higher=more employees)
+    Range: 0 to 1000 employees
+    """
+    color_stops = [
+        (0, '#F3E5F5'),     # Very light purple - no employees
+        (5, '#E1BEE7'),     # Light purple - 5 employees
+        (10, '#CE93D8'),    # Medium purple - 10 employees
+        (25, '#BA68C8'),    # Purple - 25 employees
+        (50, '#9C27B0'),    # Deep purple - 50 employees
+        (100, '#7B1FA2'),   # Dark purple - 100 employees
+        (250, '#4A148C'),   # Very dark purple - 250 employees
+        (500, '#2E7D32'),   # Dark green - 500 employees
+        (1000, '#1B5E20')   # Very dark green - 1000+ employees
+    ]
+    
+    clamped_value = max(0, min(1000, value))
+    return interpolate_color(clamped_value, color_stops)

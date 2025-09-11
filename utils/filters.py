@@ -9,7 +9,13 @@ def apply_filters(df, show_info_callback=None):
     Create and handle sidebar filters for the dashboard.
     Returns filtered dataframe based on user selections.
     """
-    st.sidebar.header('Filters')
+    st.sidebar.header("Norwegian Architecture Accounting Metrics", divider="gray")
+
+    # About button at TOP of sidebar
+    if show_info_callback and st.sidebar.button("ℹ ARKOUNT"):
+        show_info_callback()
+
+    st.sidebar.write("### Filter settings")
 
     # Company multi-selector
     companies = sorted(df['Company'].dropna().unique().tolist())
@@ -120,9 +126,5 @@ def apply_filters(df, show_info_callback=None):
     
     st.sidebar.text(f"Employees: {filtered_employees:.0f} / {total_employees:.0f} ({(filtered_employees/total_employees*100):.1f}%)")
     st.sidebar.text(f"Avg Employees: {filtered_df['Employees'].mean():,.1f}")
-    
-    # About button at bottom of sidebar
-    if show_info_callback and st.sidebar.button("ℹ️ About Arkount"):
-        show_info_callback()
 
     return filtered_df
