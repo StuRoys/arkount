@@ -45,7 +45,7 @@ def apply_filters(df, show_info_callback=None):
         show_info_callback()
 
     # SSB index adjustment option
-    use_ssb_index = st.sidebar.checkbox("Use SSB index", help="Adjust 2023 values for inflation using Statistics Norway index")
+    use_ssb_index = st.sidebar.checkbox("Use SSB index", help="Adjust 2023 values using SSB's industry index")
 
     # Apply SSB index adjustment if enabled
     if use_ssb_index:
