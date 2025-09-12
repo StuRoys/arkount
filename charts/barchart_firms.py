@@ -5,6 +5,35 @@ import streamlit as st
 import pandas as pd
 from utils.calculations import calculate_top_companies_average, calculate_overall_metric, get_metric_display_format, calculate_weighted_metric
 
+def truncate_company_name(name, max_length=20):
+    """
+    Truncate company name for display while preserving readability.
+    
+    Args:
+        name: Company name string
+        max_length: Maximum length before truncation (default: 20)
+    
+    Returns:
+        Truncated name with ellipsis if needed
+    """
+    if len(name) <= max_length:
+        return name
+    
+    # Try to truncate at word boundary
+    words = name.split()
+    if len(words) > 1:
+        truncated = words[0]
+        for word in words[1:]:
+            if len(truncated + " " + word) + 3 <= max_length:  # +3 for "..."
+                truncated += " " + word
+            else:
+                break
+        if truncated != name:
+            return truncated + "..."
+    
+    # Fallback: simple character truncation
+    return name[:max_length-3] + "..."
+
 def create_visualization(metrics, df):
   # Create metric name mappings
   metric_display_to_data = {
@@ -248,8 +277,11 @@ def create_visualization(metrics, df):
       """
       
       # Show only weighted averages
+      # Create truncated names for x-axis display
+      truncated_names = [truncate_company_name(name) for name in df_viz['Company']]
+      
       fig.add_trace(go.Bar(
-          x=df_viz['Company'],
+          x=truncated_names,
           y=df_viz['Value'],
           name='Average',
           text=avg_text,
@@ -304,6 +336,9 @@ def create_visualization(metrics, df):
       for year in years:
           year_data = df_viz[df_viz['Revenue year'] == year]
           year_metrics = metrics_viz[df_viz['Revenue year'] == year]
+          
+          # Create truncated names for x-axis display
+          truncated_names = [truncate_company_name(name) for name in year_data['Company']]
           
           # Create hover template data for each company
           hover_data = []
@@ -367,7 +402,7 @@ def create_visualization(metrics, df):
           """
           
           fig.add_trace(go.Bar(
-              x=year_data['Company'],
+              x=truncated_names,
               y=year_metrics[metric],
               name=f'{year}',
               text=year_text,
@@ -472,8 +507,11 @@ def create_visualization(metrics, df):
       <extra></extra>
       """
       
+      # Create truncated names for Average bars x-axis display
+      avg_truncated_names = [truncate_company_name(name) for name in company_averages.index]
+      
       fig.add_trace(go.Bar(
-          x=company_averages.index,
+          x=avg_truncated_names,
           y=company_averages.values,
           name='Average',
           text=avg_text,
@@ -579,8 +617,11 @@ def create_visualization(metrics, df):
               color_indices = [int(i * (len(turbo_colors)-1) / (num_companies-1)) for i in range(num_companies)]
               bar_colors = [turbo_colors[i] for i in color_indices]
       
+      # Create truncated names for single year x-axis display
+      single_truncated_names = [truncate_company_name(name) for name in df_viz['Company']]
+      
       fig.add_trace(go.Bar(
-          x=df_viz['Company'],
+          x=single_truncated_names,
           y=metrics_viz[metric],
           name=display_metric,
           text=single_text,

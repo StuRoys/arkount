@@ -204,7 +204,7 @@ df['Company (Year)'] = df['Company'] + ' (' + df['Revenue year'].astype(str) + '
 def overview_page(metrics, df):
     
     # Visualization tabs
-    tab1, tab2, tab3 = st.tabs(["Bar Chart", "Treemap", "Treemap (by region)"])
+    tab1, tab2, tab3 = st.tabs(["Company stats (bar chart)", "Company stats (treemap)", "Regional stats (treemap)"])
     
     with tab1:
         # Main visualization: Bar chart for year comparisons
