@@ -2,6 +2,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 import pandas as pd
+from utils.calculations import calculate_top_companies_average, calculate_weighted_metric
 
 def create_overview_treemap(metrics, df):
     """Create a treemap visualization for the Overview page with same options as bar chart"""
@@ -288,18 +289,16 @@ def create_overview_treemap(metrics, df):
     st.plotly_chart(fig, use_container_width=True)
 
     with st.container(border=True):
-            # Calculate "Top X Companies" average for displayed data
+            # Calculate "Top X Companies" average for displayed data using proper weighting
             if year_selection in ['Average', 'Combined']:
-                top_companies_avg = treemap_df['Value'].mean()
+                # For Average/Combined views, use the pre-calculated weighted values
+                top_companies_avg = calculate_top_companies_average(None, metric, display_metric, treemap_df['Value'])
                 top_companies_data_label = f"Top {num_companies} Companies (Weighted Average)"
             else:
-                # Single year - use original values before MNOK conversion
-                if metric in ['Revenue', 'Cost', 'Profit']:
-                    top_companies_avg = (treemap_df['Value'] * 1000000).mean()  # Convert back from MNOK
-                elif metric in ['Revenue/Employee (NOK)', 'Cost/Employee (NOK)', 'Profit/Employee (NOK)']:
-                    top_companies_avg = (treemap_df['Value'] * 1000000).mean()  # Convert back from MNOK
-                else:
-                    top_companies_avg = treemap_df['Value'].mean()
+                # Single year - calculate from original company data
+                top_company_names = treemap_df['Company']
+                top_company_data = df[df['Company'].isin(top_company_names) & (df['Revenue year'] == int(year_selection))]
+                top_companies_avg = calculate_weighted_metric(top_company_data, metric, display_metric)
                 top_companies_data_label = f"Top {num_companies} Companies ({year_selection})"
             
             # Format the top companies average for display
@@ -326,26 +325,8 @@ def create_overview_treemap(metrics, df):
                     year_data = df[df['Revenue year'] == year]
                     year_metrics = metrics[df['Revenue year'] == year]
                     
-                    if metric in ['Revenue', 'Cost', 'Profit']:
-                        # Employee-weighted average for monetary values
-                        weights = year_data['Employees']
-                        total_weight = weights.sum()
-                        if total_weight > 0:
-                            year_averages[year] = (year_data[metric] * weights).sum() / total_weight
-                        else:
-                            year_averages[year] = year_data[metric].mean()
-                    else:
-                        # Weighted average for profit margin (total profit / total revenue)
-                        if metric == 'Profit Margin (%)':
-                            total_profit = year_data['Profit'].sum()
-                            total_revenue = year_data['Revenue'].sum()
-                            if total_revenue > 0:
-                                year_averages[year] = (total_profit / total_revenue) * 100
-                            else:
-                                year_averages[year] = year_metrics[metric].mean()
-                        else:
-                            # Simple average for other ratios and percentages
-                            year_averages[year] = year_metrics[metric].mean()
+                    # Use centralized calculation for consistent weighting
+                    year_averages[year] = calculate_weighted_metric(year_data, metric, display_metric)
                     
                     # Calculate median for each year
                     year_medians[year] = year_metrics[metric].median()
@@ -411,26 +392,8 @@ def create_overview_treemap(metrics, df):
                         top_companies_data_label
                     )
                 
-                if metric in ['Revenue', 'Cost', 'Profit']:
-                    # Employee-weighted average
-                    weights = df['Employees']
-                    total_weight = weights.sum()
-                    if total_weight > 0:
-                        overall_avg = (df[metric] * weights).sum() / total_weight
-                    else:
-                        overall_avg = df[metric].mean()
-                else:
-                    # Weighted average for profit margin (total profit / total revenue)
-                    if metric == 'Profit Margin (%)':
-                        total_profit = df['Profit'].sum()
-                        total_revenue = df['Revenue'].sum()
-                        if total_revenue > 0:
-                            overall_avg = (total_profit / total_revenue) * 100
-                        else:
-                            overall_avg = metrics[metric].mean()
-                    else:
-                        # Simple average for other ratios
-                        overall_avg = metrics[metric].mean()
+                # Use centralized calculation for consistent weighting
+                overall_avg = calculate_weighted_metric(df, metric, display_metric)
                 
                 # Calculate median across all data
                 if metric == 'Profit Margin (%)':
@@ -479,26 +442,8 @@ def create_overview_treemap(metrics, df):
                 year_data = df[df['Revenue year'] == selected_year]
                 year_metrics = metrics[df['Revenue year'] == selected_year]
                 
-                if metric in ['Revenue', 'Cost', 'Profit']:
-                    # Employee-weighted average
-                    weights = year_data['Employees']
-                    total_weight = weights.sum()
-                    if total_weight > 0:
-                        year_avg = (year_data[metric] * weights).sum() / total_weight
-                    else:
-                        year_avg = year_data[metric].mean()
-                else:
-                    # Weighted average for profit margin (total profit / total revenue)
-                    if metric == 'Profit Margin (%)':
-                        total_profit = year_data['Profit'].sum()
-                        total_revenue = year_data['Revenue'].sum()
-                        if total_revenue > 0:
-                            year_avg = (total_profit / total_revenue) * 100
-                        else:
-                            year_avg = year_metrics[metric].mean()
-                    else:
-                        # Simple average for other ratios
-                        year_avg = year_metrics[metric].mean()
+                # Use centralized calculation for consistent weighting
+                year_avg = calculate_weighted_metric(year_data, metric, display_metric)
                 
                 year_median = year_metrics[metric].median()
                 

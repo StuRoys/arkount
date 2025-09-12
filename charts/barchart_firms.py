@@ -3,6 +3,7 @@
 import plotly.graph_objects as go
 import streamlit as st
 import pandas as pd
+from utils.calculations import calculate_top_companies_average, calculate_overall_metric, get_metric_display_format
 
 def create_visualization(metrics, df):
   # Create metric name mappings
@@ -704,8 +705,8 @@ def create_visualization(metrics, df):
                   else:
                       top_companies_avg = 0
               else:
-                  # For other metrics, use the calculated weighted averages
-                  top_companies_avg = df_viz['Value'].mean()
+                  # For other metrics, use the calculated weighted averages with proper weighting
+                  top_companies_avg = calculate_top_companies_average(None, metric, display_metric, df_viz['Value'])
               top_companies_data_label = f"Top {num_companies} Companies (Weighted Average)"
           elif year_selection == 'Combined':
               # Calculate weighted average for top companies like overall metrics
@@ -720,8 +721,8 @@ def create_visualization(metrics, df):
                   else:
                       top_companies_avg = 0
               else:
-                  # For other metrics, use simple mean of company averages
-                  top_companies_avg = company_averages.mean()
+                  # For other metrics, use proper weighting of company averages
+                  top_companies_avg = calculate_top_companies_average(None, metric, display_metric, company_averages)
               top_companies_data_label = f"Top {num_companies} Companies (Weighted Average)"
           else:
               # Single year
@@ -734,8 +735,8 @@ def create_visualization(metrics, df):
                   else:
                       top_companies_avg = 0
               else:
-                  # For other metrics, use simple mean
-                  top_companies_avg = metrics_viz[metric].mean()
+                  # For other metrics, use proper weighted calculation
+                  top_companies_avg = calculate_top_companies_average(df_viz, metric, display_metric)
               top_companies_data_label = f"Top {num_companies} Companies ({year_selection})"
           
           # Format the top companies average for display
@@ -765,27 +766,9 @@ def create_visualization(metrics, df):
                   year_data = df[df['Revenue year'] == year]
                   year_metrics = metrics[df['Revenue year'] == year]
                   
-                  if metric in ['Revenue', 'Cost', 'Profit']:
-                      # Employee-weighted average for monetary values
-                      weights = year_data['Employees']
-                      total_weight = weights.sum()
-                      if total_weight > 0:
-                          year_averages[year] = (year_data[metric] * weights).sum() / total_weight
-                      else:
-                          year_averages[year] = year_data[metric].mean()
-                  else:
-                      # Weighted average for profit margin (total profit / total revenue)
-                      if metric == 'Profit Margin (%)':
-                          total_profit = year_data['Profit'].sum()
-                          total_revenue = year_data['Revenue'].sum()
-                          
-                          if total_revenue > 0:
-                              year_averages[year] = (total_profit / total_revenue) * 100
-                          else:
-                              year_averages[year] = year_metrics[metric].mean()
-                      else:
-                          # Simple average for other ratios and percentages
-                          year_averages[year] = year_metrics[metric].mean()
+                  # Use centralized calculation for consistent weighting
+                  from utils.calculations import calculate_weighted_metric
+                  year_averages[year] = calculate_weighted_metric(year_data, metric, display_metric)
                   
                   # Calculate median for each year
                   year_medians[year] = year_metrics[metric].median()
@@ -851,26 +834,8 @@ def create_visualization(metrics, df):
                       top_companies_data_label
                   )
               
-              if metric in ['Revenue', 'Cost', 'Profit']:
-                  # Employee-weighted average
-                  weights = df['Employees']
-                  total_weight = weights.sum()
-                  if total_weight > 0:
-                      overall_avg = (df[metric] * weights).sum() / total_weight
-                  else:
-                      overall_avg = df[metric].mean()
-              else:
-                  # Weighted average for profit margin (total profit / total revenue)
-                  if metric == 'Profit Margin (%)':
-                      total_profit = df['Profit'].sum()
-                      total_revenue = df['Revenue'].sum()
-                      if total_revenue > 0:
-                          overall_avg = (total_profit / total_revenue) * 100
-                      else:
-                          overall_avg = metrics[metric].mean()
-                  else:
-                      # Simple average for other ratios
-                      overall_avg = metrics[metric].mean()
+              # Use centralized calculation for consistent weighting
+              overall_avg = calculate_weighted_metric(df, metric, display_metric)
               
               # Calculate median across all data
               if metric == 'Profit Margin (%)':
@@ -919,26 +884,8 @@ def create_visualization(metrics, df):
               year_data = df[df['Revenue year'] == selected_year]
               year_metrics = metrics[df['Revenue year'] == selected_year]
               
-              if metric in ['Revenue', 'Cost', 'Profit']:
-                  # Employee-weighted average
-                  weights = year_data['Employees']
-                  total_weight = weights.sum()
-                  if total_weight > 0:
-                      year_avg = (year_data[metric] * weights).sum() / total_weight
-                  else:
-                      year_avg = year_data[metric].mean()
-              else:
-                  # Weighted average for profit margin (total profit / total revenue)
-                  if metric == 'Profit Margin (%)':
-                      total_profit = year_data['Profit'].sum()
-                      total_revenue = year_data['Revenue'].sum()
-                      if total_revenue > 0:
-                          year_avg = (total_profit / total_revenue) * 100
-                      else:
-                          year_avg = year_metrics[metric].mean()
-                  else:
-                      # Simple average for other ratios
-                      year_avg = year_metrics[metric].mean()
+              # Use centralized calculation for consistent weighting
+              year_avg = calculate_weighted_metric(year_data, metric, display_metric)
               
               year_median = year_metrics[metric].median()
               

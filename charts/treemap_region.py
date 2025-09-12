@@ -2,6 +2,7 @@ import plotly.express as px
 import streamlit as st
 import pandas as pd
 import numpy as np
+from utils.calculations import calculate_weighted_metric
 
 def create_overview_grouped_treemap(df, metrics):
     """Create a grouped treemap for Overview page using same filtered data"""
@@ -98,7 +99,8 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
                     return total_metric / total_employees
                 return 0
             else:
-                return region_data[metric].mean()
+                # Use centralized weighted calculation for consistency
+                return calculate_weighted_metric(region_data, metric, display_metric)
     
     # Prepare data based on year selection
     if year_selection == 'Average':
@@ -358,7 +360,8 @@ def create_overview_location_treemap(df, metrics, metric, display_metric, year_s
                     return total_metric / total_employees
                 return 0
             else:
-                return location_data[metric].mean()
+                # Use centralized weighted calculation for consistency
+                return calculate_weighted_metric(location_data, metric, display_metric)
     
     # Prepare data based on year selection
     if year_selection == 'Average':
@@ -638,7 +641,8 @@ def create_overview_company_size_treemap(df, metrics, metric, display_metric, ye
                     return total_metric / total_employees
                 return 0
             else:
-                return size_data[metric].mean()
+                # Use centralized weighted calculation for consistency
+                return calculate_weighted_metric(size_data, metric, display_metric)
     
     # Prepare data based on year selection
     if year_selection == 'Average':
