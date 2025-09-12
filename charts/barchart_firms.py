@@ -3,7 +3,7 @@
 import plotly.graph_objects as go
 import streamlit as st
 import pandas as pd
-from utils.calculations import calculate_top_companies_average, calculate_overall_metric, get_metric_display_format
+from utils.calculations import calculate_top_companies_average, calculate_overall_metric, get_metric_display_format, calculate_weighted_metric
 
 def create_visualization(metrics, df):
   # Create metric name mappings
@@ -767,7 +767,6 @@ def create_visualization(metrics, df):
                   year_metrics = metrics[df['Revenue year'] == year]
                   
                   # Use centralized calculation for consistent weighting
-                  from utils.calculations import calculate_weighted_metric
                   year_averages[year] = calculate_weighted_metric(year_data, metric, display_metric)
                   
                   # Calculate median for each year
