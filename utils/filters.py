@@ -4,6 +4,35 @@ import streamlit as st
 import pandas as pd
 import math
 
+def apply_ssb_index_adjustment(df, index_value=1.02575):
+    """
+    Apply SSB (Statistics Norway) index adjustment to 2023 financial data.
+    
+    Args:
+        df: DataFrame with financial data
+        index_value: Inflation adjustment multiplier (default: 1.02575)
+    
+    Returns:
+        DataFrame with adjusted 2023 Revenue and Cost values
+    """
+    df_adjusted = df.copy()
+    
+    # Ensure Revenue and Cost columns are float to avoid dtype warnings
+    df_adjusted['Revenue'] = df_adjusted['Revenue'].astype(float)
+    df_adjusted['Cost'] = df_adjusted['Cost'].astype(float)
+    
+    # Apply index adjustment only to 2023 data
+    mask_2023 = df_adjusted['Revenue year'] == 2023
+    
+    # Adjust Revenue and Cost for 2023 rows
+    df_adjusted.loc[mask_2023, 'Revenue'] *= index_value
+    df_adjusted.loc[mask_2023, 'Cost'] *= index_value
+    
+    # Recalculate Profit for all rows (2023 will use adjusted values)
+    df_adjusted['Profit'] = df_adjusted['Revenue'] - df_adjusted['Cost']
+    
+    return df_adjusted
+
 def apply_filters(df, show_info_callback=None):
     """
     Create and handle sidebar filters for the dashboard.
@@ -14,6 +43,13 @@ def apply_filters(df, show_info_callback=None):
     # About button at TOP of sidebar
     if show_info_callback and st.sidebar.button("ℹ ARKOUNT"):
         show_info_callback()
+
+    # SSB index adjustment option
+    use_ssb_index = st.sidebar.checkbox("Use SSB index", help="Adjust 2023 values for inflation using Statistics Norway index")
+
+    # Apply SSB index adjustment if enabled
+    if use_ssb_index:
+        df = apply_ssb_index_adjustment(df)
 
     st.sidebar.write("### Filter settings")
 
