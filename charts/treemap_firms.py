@@ -298,7 +298,7 @@ def create_overview_treemap(metrics, df):
                 # Single year - calculate from original company data
                 top_company_names = treemap_df['Company']
                 top_company_data = df[df['Company'].isin(top_company_names) & (df['Revenue year'] == int(year_selection))]
-                top_companies_avg = calculate_weighted_metric(top_company_data, metric, display_metric)
+                top_companies_avg = calculate_weighted_metric(top_company_data, metric, display_metric, context='overall')
                 top_companies_data_label = f"Top {num_companies} Companies ({year_selection})"
             
             # Format the top companies average for display
@@ -326,7 +326,7 @@ def create_overview_treemap(metrics, df):
                     year_metrics = metrics[df['Revenue year'] == year]
                     
                     # Use centralized calculation for consistent weighting
-                    year_averages[year] = calculate_weighted_metric(year_data, metric, display_metric)
+                    year_averages[year] = calculate_weighted_metric(year_data, metric, display_metric, context='overall')
                     
                     # Calculate median for each year
                     year_medians[year] = year_metrics[metric].median()
@@ -393,7 +393,7 @@ def create_overview_treemap(metrics, df):
                     )
                 
                 # Use centralized calculation for consistent weighting
-                overall_avg = calculate_weighted_metric(df, metric, display_metric)
+                overall_avg = calculate_weighted_metric(df, metric, display_metric, context='overall')
                 
                 # Calculate median across all data
                 if metric == 'Profit Margin (%)':
@@ -443,7 +443,7 @@ def create_overview_treemap(metrics, df):
                 year_metrics = metrics[df['Revenue year'] == selected_year]
                 
                 # Use centralized calculation for consistent weighting
-                year_avg = calculate_weighted_metric(year_data, metric, display_metric)
+                year_avg = calculate_weighted_metric(year_data, metric, display_metric, context='overall')
                 
                 year_median = year_metrics[metric].median()
                 

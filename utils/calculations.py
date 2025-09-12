@@ -5,7 +5,7 @@ Centralized calculation utilities to ensure consistent weighted averages across 
 
 import pandas as pd
 
-def calculate_weighted_metric(data, metric, display_metric=None):
+def calculate_weighted_metric(data, metric, display_metric=None, context='overall'):
     """
     Calculate properly weighted metric value based on metric type.
     
@@ -13,6 +13,7 @@ def calculate_weighted_metric(data, metric, display_metric=None):
         data: DataFrame with company data
         metric: The metric column name (e.g., 'Profit Margin (%)')
         display_metric: The display name (e.g., 'Profit margin %') - optional
+        context: 'overall' for company averages, 'regional' for employee-weighted - optional
     
     Returns:
         float: Properly weighted metric value
@@ -49,15 +50,20 @@ def calculate_weighted_metric(data, metric, display_metric=None):
             return total_metric / total_employees
         return 0
     
-    # Handle absolute monetary values - use employee-weighted averages
+    # Handle absolute monetary values - context determines weighting approach  
     elif metric in ['Revenue', 'Cost', 'Profit']:
-        weights = data['Employees']
-        total_weight = weights.sum()
-        if total_weight > 0:
-            return (data[metric] * weights).sum() / total_weight
-        else:
-            # Fallback to simple mean if no employee data
+        if context == 'overall':
+            # For overall averages: simple mean (average per company)
             return data[metric].mean()
+        else:
+            # For regional/grouped analysis: employee-weighted averages
+            weights = data['Employees']
+            total_weight = weights.sum()
+            if total_weight > 0:
+                return (data[metric] * weights).sum() / total_weight
+            else:
+                # Fallback to simple mean if no employee data
+                return data[metric].mean()
     
     # Handle employee counts - use company-level averages (no weighting)
     elif metric == 'Employees' or (display_metric and 'employee' in display_metric.lower() and 'per' not in display_metric.lower()):
@@ -85,8 +91,8 @@ def calculate_top_companies_average(data, metric, display_metric=None, metric_va
         # For Average view where we have pre-calculated weighted averages
         return metric_values.mean()
     
-    # Use the standard weighted calculation
-    return calculate_weighted_metric(data, metric, display_metric)
+    # Use the standard weighted calculation with 'overall' context for Top X companies
+    return calculate_weighted_metric(data, metric, display_metric, context='overall')
 
 def calculate_overall_metric(data, metrics_df, metric, display_metric=None, year=None):
     """
@@ -112,8 +118,8 @@ def calculate_overall_metric(data, metrics_df, metric, display_metric=None, year
     if len(year_data) == 0:
         return 0, 0
     
-    # Calculate weighted average
-    weighted_avg = calculate_weighted_metric(year_data, metric, display_metric)
+    # Calculate weighted average with 'overall' context for company averages
+    weighted_avg = calculate_weighted_metric(year_data, metric, display_metric, context='overall')
     
     # Median is always from the metrics DataFrame
     median_val = year_metrics[metric].median()

@@ -100,7 +100,7 @@ def create_overview_region_treemap(df, metrics, metric, display_metric, year_sel
                 return 0
             else:
                 # Use centralized weighted calculation for consistency
-                return calculate_weighted_metric(region_data, metric, display_metric)
+                return calculate_weighted_metric(region_data, metric, display_metric, context='regional')
     
     # Prepare data based on year selection
     if year_selection == 'Average':
@@ -361,7 +361,7 @@ def create_overview_location_treemap(df, metrics, metric, display_metric, year_s
                 return 0
             else:
                 # Use centralized weighted calculation for consistency
-                return calculate_weighted_metric(location_data, metric, display_metric)
+                return calculate_weighted_metric(location_data, metric, display_metric, context='regional')
     
     # Prepare data based on year selection
     if year_selection == 'Average':
@@ -642,7 +642,7 @@ def create_overview_company_size_treemap(df, metrics, metric, display_metric, ye
                 return 0
             else:
                 # Use centralized weighted calculation for consistency
-                return calculate_weighted_metric(size_data, metric, display_metric)
+                return calculate_weighted_metric(size_data, metric, display_metric, context='regional')
     
     # Prepare data based on year selection
     if year_selection == 'Average':

@@ -767,7 +767,7 @@ def create_visualization(metrics, df):
                   year_metrics = metrics[df['Revenue year'] == year]
                   
                   # Use centralized calculation for consistent weighting
-                  year_averages[year] = calculate_weighted_metric(year_data, metric, display_metric)
+                  year_averages[year] = calculate_weighted_metric(year_data, metric, display_metric, context='overall')
                   
                   # Calculate median for each year
                   year_medians[year] = year_metrics[metric].median()
@@ -834,7 +834,7 @@ def create_visualization(metrics, df):
                   )
               
               # Use centralized calculation for consistent weighting
-              overall_avg = calculate_weighted_metric(df, metric, display_metric)
+              overall_avg = calculate_weighted_metric(df, metric, display_metric, context='overall')
               
               # Calculate median across all data
               if metric == 'Profit Margin (%)':
@@ -884,7 +884,7 @@ def create_visualization(metrics, df):
               year_metrics = metrics[df['Revenue year'] == selected_year]
               
               # Use centralized calculation for consistent weighting
-              year_avg = calculate_weighted_metric(year_data, metric, display_metric)
+              year_avg = calculate_weighted_metric(year_data, metric, display_metric, context='overall')
               
               year_median = year_metrics[metric].median()
               
