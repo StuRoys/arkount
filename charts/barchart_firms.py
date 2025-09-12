@@ -622,14 +622,15 @@ def create_visualization(metrics, df):
           xaxis=dict(
               tickfont=dict(size=10, color='#34495e'),
               automargin=True,
-              ticklabeloverflow='hide'
+              ticklabeloverflow='hide past div'
           ),
           yaxis=dict(
               tickfont=dict(size=14, color='#34495e'),
               gridcolor='rgba(128,128,128,0.2)'
           ),
           plot_bgcolor='rgba(0,0,0,0)',
-          paper_bgcolor='rgba(0,0,0,0)'
+          paper_bgcolor='rgba(0,0,0,0)',
+          margin=dict(b=100)
       )
   elif year_selection == 'Combined':
       fig.update_layout(
@@ -654,7 +655,7 @@ def create_visualization(metrics, df):
           xaxis=dict(
               tickfont=dict(size=10, color='#34495e'),
               automargin=True,
-              ticklabeloverflow='hide'
+              ticklabeloverflow='hide past div'
           ),
           yaxis=dict(
               tickfont=dict(size=14, color='#34495e'),
@@ -662,6 +663,7 @@ def create_visualization(metrics, df):
           ),
           plot_bgcolor='rgba(0,0,0,0)',
           paper_bgcolor='rgba(0,0,0,0)',
+          margin=dict(b=100),
           legend=dict(
               font=dict(size=12, color='#34495e')
           )
@@ -686,14 +688,15 @@ def create_visualization(metrics, df):
           xaxis=dict(
               tickfont=dict(size=10, color='#34495e'),
               automargin=True,
-              ticklabeloverflow='hide'
+              ticklabeloverflow='hide past div'
           ),
           yaxis=dict(
               tickfont=dict(size=14, color='#34495e'),
               gridcolor='rgba(128,128,128,0.2)'
           ),
           plot_bgcolor='rgba(0,0,0,0)',
-          paper_bgcolor='rgba(0,0,0,0)'
+          paper_bgcolor='rgba(0,0,0,0)',
+          margin=dict(b=100)
       )
 
   st.plotly_chart(fig, use_container_width=True)
